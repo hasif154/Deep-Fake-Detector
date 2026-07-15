@@ -4,7 +4,8 @@ from common.exceptions import (
     PreprocessingError,
     FrameExtractionError,
     FaceDetectionError,
-    ValidationError
+    ValidationError,
+    DatasetError
 )
 from common.logger import setup_logging
 from common.config import load_config

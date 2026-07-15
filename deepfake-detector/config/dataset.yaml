@@ -24,3 +24,24 @@ preprocessing:
   
   # Min confidence score for MediaPipe face detection (0.0 to 1.0)
   min_detection_confidence: 0.5
+
+dataset_preparation:
+  # Shuffle buffer size for dataset pipeline
+  shuffle_buffer_size: 1000
+  
+  # Caching configuration ('memory', 'file', or null/false)
+  cache: "memory"
+  
+  # Enable prefetching with AUTOTUNE
+  prefetch: true
+  
+  # Augmentation configurations applied only to training dataset
+  augmentation:
+    enabled: true
+    random_flip_horizontal: true
+    random_flip_vertical: false
+    random_rotation: 0.1 # factor (e.g. 0.1 * 2pi)
+    random_zoom: 0.1      # zoom factor
+    random_brightness: 0.1 # max delta
+    random_contrast: [0.8, 1.2] # lower and upper bounds
+

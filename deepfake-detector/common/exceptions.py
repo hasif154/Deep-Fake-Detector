@@ -23,3 +23,8 @@ class FaceDetectionError(PreprocessingError):
 class ValidationError(PreprocessingError):
     """Raised when image validation fails."""
     pass
+
+class DatasetError(DeepfakeDetectorException):
+    """Raised when there is an error in dataset loading, preparation or splitting."""
+    pass
+

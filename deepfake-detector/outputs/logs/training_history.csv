@@ -1,0 +1,2 @@
+epoch,accuracy,auc,learning_rate,loss,precision,recall,val_accuracy,val_auc,val_learning_rate,val_loss,val_precision,val_recall
+0,0.25,0.5,9.999999747378752e-05,0.6931745409965515,0.3333333432674408,0.5,NA,NA,NA,NA,NA,NA

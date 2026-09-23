@@ -1,8 +1,37 @@
 # inference.yaml
 # Configuration for predicting deepfake status on image/video
 inference:
-  # Threshold for binary decision boundary
-  threshold: 0.5
-  
-  # Batch size during video frame processing for inference
-  batch_size: 16
+  # Models configuration
+  models:
+    mobilenetv2_path: "outputs/models/best_model.keras"
+    efficientnetb0_path: null  # If null, automatically builds/resolves EfficientNetB0 transfer model
+    weights: "imagenet"
+
+  # Probability fusion settings between models
+  fusion:
+    method: "weighted_average"  # Options: 'weighted_average', 'average', 'max'
+    weights:
+      mobilenetv2: 0.5
+      efficientnetb0: 0.5
+
+  # Video sampling and processing configuration
+  video:
+    frame_skip: 10              # Sample 1 frame every N frames
+    min_face_size: 30           # Minimum face dimension in pixels
+    crop_padding: 0.15          # Margin percentage added to face crop
+    target_width: 224
+    target_height: 224
+    batch_size: 16              # Batch size for model inference
+
+  # Video-level frame aggregation
+  aggregation:
+    method: "top_k_suspicious"  # Options: 'top_k_suspicious', 'mean', 'max'
+    top_k_ratio: 0.25           # Proportion of top highest fake probability frames to average
+
+  # Phase 6: Uncertainty-aware forensic decision layer
+  uncertainty:
+    real_threshold: 0.35        # Below this score is classified as REAL
+    fake_threshold: 0.65        # Above this score is classified as DEEPFAKE
+    disagreement_threshold: 0.30 # Maximum allowed divergence between models before flagging UNCERTAIN
+    min_analyzed_faces: 3       # Minimum required face frames for high-confidence verdict
+

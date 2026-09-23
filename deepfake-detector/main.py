@@ -28,11 +28,138 @@ def main() -> None:
         help="Path to configuration split directory (default: config)"
     )
     
+    # Train command
+    train_parser = subparsers.add_parser(
+        "train",
+        help="Train the deepfake detection transfer learning model"
+    )
+    train_parser.add_argument(
+        "--config-dir",
+        type=str,
+        default="config",
+        help="Path to configuration split directory (default: config)"
+    )
+    
+    # Evaluate command
+    evaluate_parser = subparsers.add_parser(
+        "evaluate",
+        help="Evaluate the trained model on the test dataset"
+    )
+    evaluate_parser.add_argument(
+        "--config-dir",
+        type=str,
+        default="config",
+        help="Path to configuration split directory (default: config)"
+    )
+    evaluate_parser.add_argument(
+        "--model-path",
+        type=str,
+        default=None,
+        help="Path to the saved Keras model file. If None, resolves to the best model of the latest experiment."
+    )
+    evaluate_parser.add_argument(
+        "--dataset-root",
+        type=str,
+        default=None,
+        help="Path to dataset root directory. If None, uses the value configured in dataset.yaml."
+    )
+    
+    # Benchmark command
+    benchmark_parser = subparsers.add_parser(
+        "benchmark",
+        help="Compare trained backbones (MobileNetV2, EfficientNetB0) in a benchmarking dashboard"
+    )
+    benchmark_parser.add_argument(
+        "--config-dir",
+        type=str,
+        default="config",
+        help="Path to configuration split directory (default: config)"
+    )
+    benchmark_parser.add_argument(
+        "--dataset-root",
+        type=str,
+        default=None,
+        help="Path to dataset root directory. If None, uses the value configured in dataset.yaml."
+    )
+    benchmark_parser.add_argument(
+        "--experiments-dir",
+        type=str,
+        default=None,
+        help="Path to experiments directory containing models to scan. If None, scans experiments/ under project root."
+    )
+    
+    # Predict command (Phase 5 & 6)
+    predict_parser = subparsers.add_parser(
+        "predict",
+        help="Run forensic deepfake detection on an image or video file"
+    )
+    predict_parser.add_argument(
+        "--input", "-i",
+        type=str,
+        required=True,
+        help="Path to the video or image file to analyze."
+    )
+    predict_parser.add_argument(
+        "--model-path", "-m",
+        type=str,
+        default=None,
+        help="Optional path to a custom model checkpoint. If None, loads ensemble."
+    )
+    predict_parser.add_argument(
+        "--config-dir", "-c",
+        type=str,
+        default="config",
+        help="Path to configuration directory (default: config)"
+    )
+    predict_parser.add_argument(
+        "--output-json", "-o",
+        type=str,
+        default=None,
+        help="Optional path to export full forensic JSON report."
+    )
+    
     args = parser.parse_args()
     
     if args.command == "prepare":
         try:
             run_prepare(config_dir=args.config_dir)
+        except Exception:
+            sys.exit(1)
+    elif args.command == "train":
+        try:
+            from scripts.train import run_training
+            run_training(config_dir=args.config_dir)
+        except Exception:
+            sys.exit(1)
+    elif args.command == "evaluate":
+        try:
+            from scripts.evaluate import run_evaluation
+            run_evaluation(
+                model_path=args.model_path,
+                dataset_root=args.dataset_root,
+                config_dir=args.config_dir
+            )
+        except Exception:
+            sys.exit(1)
+    elif args.command == "benchmark":
+        try:
+            from scripts.benchmark import run_benchmark
+            run_benchmark(
+                config_dir=args.config_dir,
+                dataset_root=args.dataset_root,
+                experiments_dir=args.experiments_dir
+            )
+        except Exception:
+            sys.exit(1)
+    elif args.command == "predict":
+        try:
+            from scripts.predict import run_predictions
+            run_predictions(
+                input_path=args.input,
+                model_path=args.model_path,
+                config_dir=args.config_dir,
+                output_json=args.output_json
+            )
         except Exception:
             sys.exit(1)
     elif args.command is None:
@@ -44,3 +171,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

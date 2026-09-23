@@ -1,0 +1,163 @@
+2026-07-15 11:44:38 [INFO] training.trainer: Initializing model training workflow...
+2026-07-15 11:44:38 [INFO] training.trainer: Reproducibility random seed set to: 42
+2026-07-15 11:44:38 [INFO] training.dataset_loader: Initializing dataset preparation and loaders...
+2026-07-15 11:44:38 [INFO] training.dataset_loader: Scan complete. Found 1 real videos (4 frames) and 1 fake videos (4 frames).
+2026-07-15 11:44:38 [INFO] training.dataset_loader: Splits generated: Train: (real: 4, fake: 4) | Val: (real: 0, fake: 0) | Test: (real: 0, fake: 0)
+2026-07-15 11:44:38 [WARNING] training.dataset_loader: Attempting to build pipeline for an empty split.
+2026-07-15 11:44:38 [WARNING] training.dataset_loader: Attempting to build pipeline for an empty split.
+2026-07-15 11:44:38 [INFO] training.dataset_loader: Dataset loaders successfully initialized.
+2026-07-15 11:44:38 [INFO] training.models.mobilenet: Building MobileNetV2 transfer learning model...
+2026-07-15 11:44:39 [WARNING] tensorflow: TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+2026-07-15 11:44:39 [INFO] training.models.mobilenet: Model compiled successfully. Trainable params: 1281, Non-trainable params: 2257984
+2026-07-15 11:44:39 [INFO] training.callbacks: Configuring Keras training callbacks...
+2026-07-15 11:44:39 [INFO] training.callbacks: ModelCheckpoint callback enabled. Saving to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\models\best_model.keras
+2026-07-15 11:44:39 [INFO] training.callbacks: EarlyStopping callback enabled.
+2026-07-15 11:44:39 [INFO] training.callbacks: ReduceLROnPlateau callback enabled.
+2026-07-15 11:44:39 [INFO] training.callbacks: CSVLogger callback enabled. Logging to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\logs\training_history.csv
+2026-07-15 11:44:39 [INFO] training.callbacks: TensorBoard callback enabled. Logs saved to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\logs\tensorboard
+2026-07-15 11:44:39 [INFO] training.trainer: Starting model fit: epochs=1, batch_size=2
+2026-07-15 11:44:42 [ERROR] training.trainer: Error occurred during model fitting: TensorBoard is not installed, missing implementation for tf.summary.scalar
+Traceback (most recent call last):
+  File "d:\d drive downloads\Coding\final year\deepfake-detector\training\trainer.py", line 59, in train_model
+    history = model.fit(
+              ^^^^^^^^^^
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\.venv\Lib\site-packages\keras\src\utils\traceback_utils.py", line 122, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\.venv\Lib\site-packages\tensorflow\python\summary\tb_summary.py", line 298, in scalar
+    raise TBNotInstalledError("tf.summary.scalar") from exc
+tensorflow.python.summary.tb_summary.TBNotInstalledError: TensorBoard is not installed, missing implementation for tf.summary.scalar
+2026-07-15 11:53:28 [INFO] training.trainer: Initializing model training workflow...
+2026-07-15 11:53:28 [INFO] training.trainer: Reproducibility random seed set to: 42
+2026-07-15 11:53:28 [INFO] training.dataset_loader: Initializing dataset preparation and loaders...
+2026-07-15 11:53:28 [INFO] training.dataset_loader: Scan complete. Found 1 real videos (4 frames) and 1 fake videos (4 frames).
+2026-07-15 11:53:28 [INFO] training.dataset_loader: Splits generated: Train: (real: 4, fake: 4) | Val: (real: 0, fake: 0) | Test: (real: 0, fake: 0)
+2026-07-15 11:53:29 [WARNING] training.dataset_loader: Attempting to build pipeline for an empty split.
+2026-07-15 11:53:29 [WARNING] training.dataset_loader: Attempting to build pipeline for an empty split.
+2026-07-15 11:53:29 [INFO] training.dataset_loader: Dataset loaders successfully initialized.
+2026-07-15 11:53:29 [INFO] training.models.mobilenet: Building MobileNetV2 transfer learning model...
+2026-07-15 11:53:30 [WARNING] tensorflow: TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+2026-07-15 11:53:30 [INFO] training.models.mobilenet: Model compiled successfully. Trainable params: 1281, Non-trainable params: 2257984
+2026-07-15 11:53:30 [INFO] training.callbacks: Configuring Keras training callbacks...
+2026-07-15 11:53:30 [INFO] training.callbacks: ModelCheckpoint callback enabled. Saving to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\models\best_model.keras
+2026-07-15 11:53:30 [INFO] training.callbacks: EarlyStopping callback enabled.
+2026-07-15 11:53:30 [INFO] training.callbacks: ReduceLROnPlateau callback enabled.
+2026-07-15 11:53:30 [INFO] training.callbacks: CSVLogger callback enabled. Logging to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\logs\training_history.csv
+2026-07-15 11:53:30 [INFO] training.callbacks: TensorBoard callback enabled. Logs saved to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\logs\tensorboard
+2026-07-15 11:53:30 [INFO] training.trainer: Starting model fit: epochs=1, batch_size=2
+2026-07-15 11:53:44 [DEBUG] h5py._conv: Creating converter from 5 to 3
+2026-07-15 11:53:45 [INFO] training.trainer: Final model successfully saved to: d:\d drive downloads\Coding\final year\deepfake-detector\outputs\models\final_model.keras
+2026-07-15 11:53:45 [INFO] training.trainer: Model training orchestrator run completed successfully.
+2026-08-17 22:19:42 [INFO] scripts.benchmark: Initializing Comparative Benchmarking Framework...
+2026-08-17 22:19:42 [INFO] scripts.benchmark: Scanning experiments directory: D:\d drive downloads\Coding\final year\deepfake-detector\experiments
+2026-08-17 22:19:42 [ERROR] scripts.benchmark: No model checkpoints (best_model.keras) were found under the experiments folder. Please run model training before running the benchmarking tool.
+2026-08-19 09:30:06 [INFO] scripts.benchmark: Initializing Comparative Benchmarking Framework...
+2026-08-19 09:30:06 [INFO] scripts.benchmark: Scanning experiments directory: D:\d drive downloads\Coding\final year\deepfake-detector\experiments
+2026-08-19 09:30:06 [ERROR] scripts.benchmark: No model checkpoints (best_model.keras) were found under the experiments folder. Please run model training before running the benchmarking tool.
+2026-08-19 09:50:56 [INFO] scripts.prepare_dataset: Initializing dataset preparation workflow...
+2026-08-19 09:50:56 [CRITICAL] preprocessing.face_detector: Failed to initialize MediaPipe Face Detection: module 'mediapipe' has no attribute 'solutions'
+2026-08-19 09:50:56 [CRITICAL] preprocessing.pipeline: Critical pipeline error: MediaPipe initialization error: module 'mediapipe' has no attribute 'solutions'
+2026-08-19 09:50:56 [CRITICAL] scripts.prepare_dataset: Dataset preparation failed: Pipeline execution aborted: MediaPipe initialization error: module 'mediapipe' has no attribute 'solutions'
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\face_detector.py", line 24, in __init__
+    self.mp_face_detection = mp.solutions.face_detection
+                             ^^^^^^^^^^^^
+AttributeError: module 'mediapipe' has no attribute 'solutions'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\pipeline.py", line 150, in run_preprocessing_pipeline
+    detector = FaceDetector(min_detection_confidence=min_det_conf)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\face_detector.py", line 32, in __init__
+    raise FaceDetectionError(f"MediaPipe initialization error: {e}")
+common.exceptions.FaceDetectionError: MediaPipe initialization error: module 'mediapipe' has no attribute 'solutions'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\scripts\prepare_dataset.py", line 35, in run_prepare
+    run_preprocessing_pipeline(config)
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\pipeline.py", line 190, in run_preprocessing_pipeline
+    raise PreprocessingError(f"Pipeline execution aborted: {e}")
+common.exceptions.PreprocessingError: Pipeline execution aborted: MediaPipe initialization error: module 'mediapipe' has no attribute 'solutions'
+2026-08-19 11:21:48 [INFO] scripts.prepare_dataset: Initializing dataset preparation workflow...
+2026-08-19 11:21:48 [CRITICAL] preprocessing.face_detector: Failed to initialize MediaPipe Face Detection: No module named 'mediapipe.solutions'
+2026-08-19 11:21:48 [CRITICAL] preprocessing.pipeline: Critical pipeline error: MediaPipe initialization error: No module named 'mediapipe.solutions'
+2026-08-19 11:21:48 [CRITICAL] scripts.prepare_dataset: Dataset preparation failed: Pipeline execution aborted: MediaPipe initialization error: No module named 'mediapipe.solutions'
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\face_detector.py", line 28, in __init__
+    from mediapipe.python.solutions import face_detection as mp_face_detection
+ModuleNotFoundError: No module named 'mediapipe.python'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\face_detector.py", line 31, in __init__
+    import mediapipe.solutions.face_detection as mp_face_detection
+ModuleNotFoundError: No module named 'mediapipe.solutions'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\pipeline.py", line 150, in run_preprocessing_pipeline
+    detector = FaceDetector(min_detection_confidence=min_det_conf)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\face_detector.py", line 40, in __init__
+    raise FaceDetectionError(f"MediaPipe initialization error: {e}")
+common.exceptions.FaceDetectionError: MediaPipe initialization error: No module named 'mediapipe.solutions'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\scripts\prepare_dataset.py", line 35, in run_prepare
+    run_preprocessing_pipeline(config)
+  File "D:\d drive downloads\Coding\final year\deepfake-detector\preprocessing\pipeline.py", line 190, in run_preprocessing_pipeline
+    raise PreprocessingError(f"Pipeline execution aborted: {e}")
+common.exceptions.PreprocessingError: Pipeline execution aborted: MediaPipe initialization error: No module named 'mediapipe.solutions'
+2026-08-19 11:22:46 [INFO] scripts.prepare_dataset: Initializing dataset preparation workflow...
+2026-08-19 11:22:46 [WARNING] preprocessing.face_detector: MediaPipe initialization unavailable (MediaPipe solutions face_detection not found.). Falling back to OpenCV Cascade Classifier...
+2026-08-19 11:22:46 [INFO] preprocessing.face_detector: OpenCV Cascade Face Detector initialized successfully.
+2026-08-19 11:22:46 [WARNING] preprocessing.pipeline: Raw class directory not found: D:\d drive downloads\Coding\final year\deepfake-detector\datasets\raw\real. Skipping.
+2026-08-19 11:22:46 [WARNING] preprocessing.pipeline: Raw class directory not found: D:\d drive downloads\Coding\final year\deepfake-detector\datasets\raw\fake. Skipping.
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: ==================================================
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: PREPROCESSING PIPELINE SUMMARY
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: ==================================================
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Videos processed: 0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Frames extracted: 0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Faces detected:   0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Faces skipped:    0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Images saved:     0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Failed videos:    0
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: Execution time:   0 minutes and 0 seconds
+2026-08-19 11:22:46 [INFO] preprocessing.pipeline: ==================================================
+2026-09-24 00:16:08 [INFO] inference.utils: Loading prediction model from D:\d drive downloads\Coding\final year\deepfake-detector\outputs\models\best_model.keras...
+2026-09-24 00:16:10 [WARNING] tensorflow: TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+2026-09-24 00:16:10 [INFO] inference.utils: Model 'MobileNetV2_Transfer' loaded successfully (2,259,265 parameters).
+2026-09-24 00:16:10 [INFO] inference.utils: Initializing EfficientNetB0 architecture with pretrained ImageNet weights...
+2026-09-24 00:16:10 [INFO] training.models.builder: Building EfficientNetB0_Transfer transfer learning model...
+2026-09-24 00:16:31 [DEBUG] h5py._conv: Creating converter from 3 to 5
+2026-09-24 00:16:32 [INFO] training.models.builder: Transfer learning mode: efficientnetb0 backbone is fully frozen.
+2026-09-24 00:16:32 [INFO] training.models.builder: Model compiled successfully. Trainable params: 2, Total params: 4050852
+2026-09-24 00:16:32 [INFO] inference.utils: Loaded ensemble models: ['mobilenetv2', 'efficientnetb0']
+2026-09-24 00:16:32 [INFO] inference.predict_video: Starting video inference on outputs/sample_tests/sample_video.mp4: 30 frames, 15.0 FPS, 2.00s, frame_skip=10
+2026-09-24 00:16:32 [WARNING] preprocessing.face_detector: MediaPipe initialization unavailable (MediaPipe solutions face_detection not found.). Falling back to OpenCV Cascade Classifier...
+2026-09-24 00:16:32 [INFO] preprocessing.face_detector: OpenCV Cascade Face Detector initialized successfully.
+2026-09-24 00:16:32 [INFO] inference.predict_video: Sampled 3 frames from outputs/sample_tests/sample_video.mp4; detected faces in 0 frames.
+2026-09-24 00:16:32 [INFO] inference.predict_video: Video Inference Complete for outputs/sample_tests/sample_video.mp4: Verdict=UNCERTAIN / NEEDS REVIEW (0.0%), Fused Prob=0.000, Analyzed Faces=0
+2026-09-24 00:16:32 [INFO] scripts.predict: Forensic prediction report saved to: outputs/sample_tests/video_report.json
+2026-09-24 00:16:58 [INFO] inference.utils: Loading prediction model from D:\d drive downloads\Coding\final year\deepfake-detector\outputs\models\best_model.keras...
+2026-09-24 00:17:00 [WARNING] tensorflow: TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+2026-09-24 00:17:00 [INFO] inference.utils: Model 'MobileNetV2_Transfer' loaded successfully (2,259,265 parameters).
+2026-09-24 00:17:00 [INFO] inference.utils: Initializing EfficientNetB0 architecture with pretrained ImageNet weights...
+2026-09-24 00:17:00 [INFO] training.models.builder: Building EfficientNetB0_Transfer transfer learning model...
+2026-09-24 00:17:01 [DEBUG] h5py._conv: Creating converter from 3 to 5
+2026-09-24 00:17:02 [INFO] training.models.builder: Transfer learning mode: efficientnetb0 backbone is fully frozen.
+2026-09-24 00:17:02 [INFO] training.models.builder: Model compiled successfully. Trainable params: 2, Total params: 4050852
+2026-09-24 00:17:02 [INFO] inference.utils: Loaded ensemble models: ['mobilenetv2', 'efficientnetb0']
+2026-09-24 00:17:02 [INFO] inference.predict_image: Loading image for inference: outputs/sample_tests/sample_face.jpg
+2026-09-24 00:17:02 [WARNING] preprocessing.face_detector: MediaPipe initialization unavailable (MediaPipe solutions face_detection not found.). Falling back to OpenCV Cascade Classifier...
+2026-09-24 00:17:02 [INFO] preprocessing.face_detector: OpenCV Cascade Face Detector initialized successfully.
+2026-09-24 00:17:02 [DEBUG] preprocessing.face_cropper: Applied crop coordinates: x[17:288], y[18:289]
+2026-09-24 00:17:06 [INFO] inference.predict_image: Image Inference Complete: Verdict=UNCERTAIN / NEEDS REVIEW (99.7%), Fused Prob=0.499
+2026-09-24 00:17:06 [INFO] scripts.predict: Forensic prediction report saved to: outputs/sample_tests/image_report.json

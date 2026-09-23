@@ -1,0 +1,75 @@
+{
+  "input_type": "video",
+  "video_path": "outputs/sample_tests/sample_video.mp4",
+  "video_metadata": {
+    "fps": 15.0,
+    "total_frames": 30,
+    "duration_seconds": 2.0,
+    "sampled_frames": 3,
+    "analyzed_faces": 0,
+    "frame_skip": 10
+  },
+  "frame_predictions": [
+    {
+      "frame_number": 0,
+      "timestamp_seconds": 0.0,
+      "timestamp_str": "00:00.00",
+      "face_detected": false,
+      "bounding_box": null,
+      "model_probabilities": {},
+      "fused_probability": null,
+      "frame_classification": "NO_FACE"
+    },
+    {
+      "frame_number": 10,
+      "timestamp_seconds": 0.667,
+      "timestamp_str": "00:00.67",
+      "face_detected": false,
+      "bounding_box": null,
+      "model_probabilities": {},
+      "fused_probability": null,
+      "frame_classification": "NO_FACE"
+    },
+    {
+      "frame_number": 20,
+      "timestamp_seconds": 1.333,
+      "timestamp_str": "00:01.33",
+      "face_detected": false,
+      "bounding_box": null,
+      "model_probabilities": {},
+      "fused_probability": null,
+      "frame_classification": "NO_FACE"
+    }
+  ],
+  "aggregation": {
+    "mean_fused_probability": 0.0,
+    "max_fused_probability": 0.0,
+    "aggregated_probability": 0.0,
+    "analyzed_faces": 0,
+    "aggregation_method": "top_k_suspicious",
+    "top_k_count": 0
+  },
+  "model_probabilities": {
+    "mobilenetv2": 0.0,
+    "efficientnetb0": 0.0
+  },
+  "fused_probability": 0.0,
+  "verdict": "UNCERTAIN / NEEDS REVIEW",
+  "confidence": 0.0,
+  "reason": "No human faces detected in the media to assess manipulation.",
+  "forensic_metrics": {
+    "fused_probability": 0.0,
+    "model_probabilities": {
+      "mobilenetv2": 0.0,
+      "efficientnetb0": 0.0
+    },
+    "model_disagreement": 0.0,
+    "disagreement_threshold": 0.3,
+    "real_threshold": 0.35,
+    "fake_threshold": 0.65,
+    "face_count": 0,
+    "min_analyzed_faces": 3,
+    "disclaimer": "Forensic assessment is based on transfer learning classifiers trained on facial manipulation artifacts. It cannot guarantee detection of novel, unseen generative AI architectures, non-facial tampering, or low-resolution compression degradation."
+  },
+  "disclaimer": "Forensic assessment is based on transfer learning classifiers trained on facial manipulation artifacts. It cannot guarantee detection of novel, unseen generative AI architectures, non-facial tampering, or low-resolution compression degradation."
+}

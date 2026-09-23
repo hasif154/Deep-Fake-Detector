@@ -1,0 +1,34 @@
+{
+  "input_type": "image",
+  "face_detected": true,
+  "bounding_box": [
+    48,
+    49,
+    209,
+    209
+  ],
+  "model_probabilities": {
+    "mobilenetv2": 0.5000518560409546,
+    "efficientnetb0": 0.4974089562892914
+  },
+  "fused_probability": 0.498730406165123,
+  "verdict": "UNCERTAIN / NEEDS REVIEW",
+  "confidence": 99.7460812330246,
+  "reason": "Marginal score: Fused probability 0.499 lies in the ambiguous range [0.35, 0.65]. Manual inspection recommended.",
+  "forensic_metrics": {
+    "fused_probability": 0.498730406165123,
+    "model_probabilities": {
+      "mobilenetv2": 0.5000518560409546,
+      "efficientnetb0": 0.4974089562892914
+    },
+    "model_disagreement": 0.002642899751663208,
+    "disagreement_threshold": 0.3,
+    "real_threshold": 0.35,
+    "fake_threshold": 0.65,
+    "face_count": 1,
+    "min_analyzed_faces": 1,
+    "disclaimer": "Forensic assessment is based on transfer learning classifiers trained on facial manipulation artifacts. It cannot guarantee detection of novel, unseen generative AI architectures, non-facial tampering, or low-resolution compression degradation."
+  },
+  "disclaimer": "Forensic assessment is based on transfer learning classifiers trained on facial manipulation artifacts. It cannot guarantee detection of novel, unseen generative AI architectures, non-facial tampering, or low-resolution compression degradation.",
+  "image_path": "outputs/sample_tests/sample_face.jpg"
+}

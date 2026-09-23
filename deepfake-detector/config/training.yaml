@@ -1,9 +1,23 @@
 # training.yaml
 # Configuration for model compiling and training loops
+
+# Model Selection Configuration
+model:
+  backbone: "mobilenetv2"  # Options: mobilenetv2, efficientnetb0
+  fine_tune_layers: 0      # 0 to keep backbone frozen, or N > 0 to unfreeze top N layers
+  weights: "imagenet"      # Pretrained weights ('imagenet' or null)
+
 training:
   # Selected model name (e.g., mobilenet, efficientnet)
   model_name: "mobilenet"
   
+  # Pretrained weights ('imagenet' or null/false for random initialization)
+  weights: "imagenet"
+  
+  # Resume settings
+  resume: false
+  resume_experiment: null # Explicit run folder to resume (e.g. "exp_001"). If null, resumes latest modified run.
+
   # Image sizes
   img_height: 224
   img_width: 224
@@ -20,11 +34,41 @@ training:
     validation: 0.15
     test: 0.15
     
+  # Classification head settings
+  head:
+    dropout_rate: 0.5
+    dense_units: null
+    
   # Callbacks settings
   early_stopping:
+    enabled: true
     patience: 5
     monitor: "val_loss"
+    mode: "min"
     
   model_checkpoint:
+    enabled: true
     save_best_only: true
     monitor: "val_loss"
+    mode: "min"
+    
+  reduce_lr:
+    enabled: true
+    factor: 0.2
+    patience: 3
+    min_lr: 0.000001
+    monitor: "val_loss"
+    mode: "min"
+    
+  csv_logger:
+    enabled: true
+    
+  tensorboard:
+    enabled: true
+
+  # Evaluation settings
+  evaluation:
+    threshold: 0.5
+    batch_size: 32
+
+

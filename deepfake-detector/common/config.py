@@ -18,6 +18,7 @@ def load_config(config_dir: str = "config") -> Dict[str, Any]:
     """
     merged_config: Dict[str, Any] = {}
     config_files = ["config.yaml", "dataset.yaml", "training.yaml", "inference.yaml"]
+    optional_config_files = ["audio.yaml"]
     
     # Normalize config_dir path
     if not os.path.isabs(config_dir):
@@ -36,6 +37,19 @@ def load_config(config_dir: str = "config") -> Dict[str, Any]:
                     merged_config.update(data)
         except Exception as e:
             raise ConfigurationError(f"Error loading configuration from {filepath}: {e}")
+
+    for filename in optional_config_files:
+        filepath = os.path.join(config_dir, filename)
+        if not os.path.exists(filepath):
+            continue
+
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+                if data and isinstance(data, dict):
+                    merged_config.update(data)
+        except Exception as e:
+            raise ConfigurationError(f"Error loading optional configuration from {filepath}: {e}")
             
     # Resolve relative paths under 'paths' relative to the project root
     # Project root is assumed to be the parent of the config directory

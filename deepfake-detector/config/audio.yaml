@@ -1,0 +1,17 @@
+# audio.yaml
+# Dedicated audio extraction and Mel-spectrogram preprocessing configuration
+audio:
+  sample_rate: 16000
+  mono: true
+  segment_seconds: 3.0
+  hop_seconds: 1.5
+  n_mels: 128
+  n_fft: 1024
+  hop_length: 256
+  fmin: 20
+  fmax: 8000
+  top_db: 80.0
+  target_height: 224
+  target_width: 224
+  channels: 3
+  normalization: "per_channel_zscore"

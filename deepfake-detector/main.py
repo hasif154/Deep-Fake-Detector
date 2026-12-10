@@ -117,6 +117,30 @@ def main() -> None:
         default=None,
         help="Optional path to export full forensic JSON report."
     )
+
+    # Serve command (Phase 2 Web Dashboard)
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="Launch the Forensic Deepfake Detection Web Dashboard"
+    )
+    serve_parser.add_argument(
+        "--host",
+        type=str,
+        default="127.0.0.1",
+        help="Host address to bind (default: 127.0.0.1)"
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=5000,
+        help="Port to listen on (default: 5000)"
+    )
+    serve_parser.add_argument(
+        "--config-dir",
+        type=str,
+        default="config",
+        help="Path to configuration directory (default: config)"
+    )
     
     args = parser.parse_args()
     
@@ -161,6 +185,15 @@ def main() -> None:
                 output_json=args.output_json
             )
         except Exception:
+            sys.exit(1)
+    elif args.command == "serve":
+        try:
+            from web.app import create_app
+            app = create_app(config_dir=args.config_dir)
+            print(f"\n  Deepfake Forensic Dashboard running at: http://{args.host}:{args.port}\n")
+            app.run(host=args.host, port=args.port, debug=False)
+        except Exception as exc:
+            print(f"Failed to start web dashboard: {exc}", file=sys.stderr)
             sys.exit(1)
     elif args.command is None:
         parser.print_help()

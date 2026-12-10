@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriFace AI — Hybrid Deepfake Forensic Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+          <circle cx="12" cy="11" r="3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>VeriFace <span class="accent">AI</span></h1>
+        <p class="subtitle">Hybrid Deepfake Detection &bull; Transfer Learning Ensemble</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="analyzer">Forensic Analyzer</button>
+      <button class="nav-tab" data-tab="metrics">Model &amp; Metrics</button>
+      <button class="nav-tab" data-tab="history">Scan History</button>
+    </nav>
+
+    <div class="status-pill" id="server-status">
+      <span class="pulse-dot"></span>
+      <span id="status-text">Initializing Engine...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: FORENSIC ANALYZER -->
+    <section id="tab-analyzer" class="tab-panel active">
+      <div class="analyzer-grid">
+        <!-- Left Column: Upload & Preview -->
+        <div class="card upload-card">
+          <div class="card-header">
+            <h2>Media Ingestion</h2>
+            <span class="badge badge-neutral">Image / Video</span>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp,.webp,.mp4,.avi,.mov,.mkv,.webm" hidden />
+            <div class="dropzone-content" id="dropzone-prompt">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <p class="drop-title">Drag &amp; drop face image or video</p>
+              <p class="drop-sub">Supports JPG, PNG, WEBP, MP4, AVI, MOV, MKV (max 200 MB)</p>
+              <button type="button" class="btn btn-secondary" id="browse-btn">Browse File</button>
+            </div>
+
+            <div class="preview-wrapper hidden" id="preview-wrapper">
+              <img id="image-preview" class="media-preview hidden" alt="Uploaded preview" />
+              <video id="video-preview" class="media-preview hidden" controls muted></video>
+              <div class="file-meta">
+                <span id="selected-filename" class="mono"></span>
+                <button type="button" class="btn-link" id="clear-file-btn">Change</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-full" id="analyze-btn" disabled>
+              <span class="btn-label">Run Forensic Analysis</span>
+              <span class="spinner hidden" id="analyze-spinner"></span>
+            </button>
+          </div>
+
+          <div class="sample-bar">
+            <span class="sample-label">Quick Demo Samples:</span>
+            <div class="sample-buttons">
+              <button type="button" class="btn btn-ghost" data-sample="image">Sample Face (.jpg)</button>
+              <button type="button" class="btn btn-ghost" data-sample="video">Sample Video (.mp4)</button>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="error-banner"></div>
+        </div>
+
+        <!-- Right Column: Forensic Results -->
+        <div class="card results-card" id="results-card">
+          <div class="empty-state" id="results-empty">
+            <div class="empty-radar">
+              <div class="radar-ring"></div>
+              <div class="radar-ring delay"></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <h3>Ready for Forensic Inspection</h3>
+            <p>Upload a face image or video, or click a Quick Demo Sample to run the MobileNetV2 + EfficientNetB0 ensemble.</p>
+          </div>
+
+          <div class="results-content hidden" id="results-content">
+            <div class="verdict-hero" id="verdict-hero">
+              <div class="verdict-left">
+                <span class="eyebrow">FINAL FORENSIC VERDICT</span>
+                <div class="verdict-badge" id="verdict-badge">UNCERTAIN</div>
+                <div class="verdict-meta mono">
+                  <span id="meta-type">IMAGE</span> &bull;
+                  <span id="meta-faces">1 face analyzed</span>
+                </div>
+              </div>
+
+              <div class="gauge-box">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                  <circle class="gauge-track" cx="60" cy="60" r="50" />
+                  <circle class="gauge-fill" id="gauge-fill" cx="60" cy="60" r="50" />
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-value mono" id="confidence-val">0.0%</span>
+                  <span class="gauge-label">CONFIDENCE</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ensemble Probabilities -->
+            <div class="subpanel">
+              <div class="subpanel-header">
+                <h3>Ensemble Model Telemetry</h3>
+                <span class="mono fused-pill">Fused Score: <strong id="fused-prob-val">0.0000</strong></span>
+              </div>
+
+              <div class="model-bars" id="model-bars"></div>
+
+              <div class="threshold-legend mono">
+                <span>&lt; 0.35 REAL</span>
+                <span>0.35 – 0.65 UNCERTAIN</span>
+                <span>&gt; 0.65 DEEPFAKE</span>
+              </div>
+            </div>
+
+            <!-- Video Dynamics & Timeline (only for videos) -->
+            <div class="subpanel hidden" id="video-panel">
+              <div class="subpanel-header">
+                <h3>Video Frame Dynamics</h3>
+                <span class="mono" id="video-agg-badge">top_k_suspicious</span>
+              </div>
+
+              <div class="kpi-strip" id="video-kpis"></div>
+
+              <div class="timeline-box">
+                <div class="timeline-title">Frame-by-Frame Suspicion Timeline</div>
+                <div id="timeline-chart" class="timeline-chart"></div>
+              </div>
+            </div>
+
+            <!-- Rationale & Export -->
+            <div class="subpanel rationale-panel">
+              <div class="subpanel-header">
+                <h3>Forensic Rationale</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="download-json-btn">Export JSON</button>
+              </div>
+              <p id="forensic-reason" class="reason-text"></p>
+              <p id="forensic-disclaimer" class="disclaimer-text"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODEL & METRICS -->
+    <section id="tab-metrics" class="tab-panel">
+      <div class="metrics-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Ensemble Architecture</h2>
+            <span class="badge badge-cyan">Dual-Backbone</span>
+          </div>
+          <div class="arch-flow">
+            <div class="arch-node">
+              <strong>1. Face Extraction</strong>
+              <span>MediaPipe BlazeFace + OpenCV fallback &rarr; 224&times;224 RGB crop</span>
+            </div>
+            <div class="arch-node">
+              <strong>2. Transfer Backbones</strong>
+              <span>MobileNetV2 (0.50) + EfficientNetB0 (0.50)</span>
+            </div>
+            <div class="arch-node">
+              <strong>3. Probability Fusion</strong>
+              <span>Weighted average + Top-K suspicious video aggregation</span>
+            </div>
+            <div class="arch-node">
+              <strong>4. Forensic Layer</strong>
+              <span>Disagreement check (&Delta; &gt; 0.30) &amp; dual-threshold verdict</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Training &amp; Evaluation Status</h2>
+            <span class="badge badge-neutral" id="metrics-status-badge">Checking...</span>
+          </div>
+          <div id="training-summary" class="training-summary"></div>
+        </div>
+      </div>
+
+      <div class="card plots-card hidden" id="plots-card">
+        <div class="card-header">
+          <h2>Generated Evaluation &amp; Benchmark Plots</h2>
+        </div>
+        <div class="plots-grid" id="plots-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCAN HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Forensic Scans</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="clear-history-btn">Clear History</button>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Media</th>
+                <th>Type</th>
+                <th>Verdict</th>
+                <th>Fused Prob</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="6" class="empty-cell">No scans recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

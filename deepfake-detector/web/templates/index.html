@@ -3,270 +3,714 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriFace AI — Visual Deepfake Forensic Prototype</title>
+  <title>Unified Multimodal Deepfake Detection — Forensic Console</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
-
   <header class="topbar">
     <div class="brand">
-      <div class="brand-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
-          <circle cx="12" cy="11" r="3"/>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 3L4 7v5c0 5.05 3.41 9.77 8 11 4.59-1.23 8-5.95 8-11V7l-8-4z"/>
+          <circle cx="12" cy="11.5" r="2.5"/>
         </svg>
       </div>
       <div>
-        <h1>VeriFace <span class="accent">AI</span></h1>
-        <p class="subtitle" id="header-subtitle">Visual Deepfake Forensic Prototype &bull; Checking active models...</p>
+        <h1>Unified Multimodal Deepfake Detection</h1>
+        <p class="subtitle" id="header-subtitle">Forensic Investigation Console &bull; Milestone 2</p>
       </div>
     </div>
 
-    <nav class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="analyzer">Forensic Analyzer</button>
-      <button class="nav-tab" data-tab="metrics">Model &amp; Metrics</button>
-      <button class="nav-tab" data-tab="history">Scan History</button>
+    <nav class="nav-tabs" role="tablist" aria-label="Forensic Navigation">
+      <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="video">Video Investigation</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="audio">Audio Investigation</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="performance">Model Performance</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="multimodal">Multimodal Status</button>
     </nav>
 
-    <div class="status-pill" id="server-status">
-      <span class="pulse-dot"></span>
-      <span id="status-text">Checking Engine...</span>
+    <div class="health-badge" id="system-health-badge" title="Backend &amp; checkpoint status">
+      <span class="status-dot dot-muted" id="health-dot"></span>
+      <span class="mono" id="status-text">Checking status...</span>
     </div>
   </header>
 
   <main class="container">
-    <!-- TAB 1: FORENSIC ANALYZER -->
-    <section id="tab-analyzer" class="tab-panel active">
-      <div class="analyzer-grid">
-        <!-- Left Column: Upload & Preview -->
-        <div class="card upload-card">
-          <div class="card-header">
-            <h2>Media Ingestion</h2>
-            <span class="badge badge-neutral">Visual Frame Analysis</span>
-          </div>
-
-          <div class="dropzone" id="dropzone">
-            <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp,.webp,.mp4,.avi,.mov,.mkv,.webm" hidden />
-            <div class="dropzone-content" id="dropzone-prompt">
-              <div class="upload-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="17 8 12 3 7 8"/>
-                  <line x1="12" y1="3" x2="12" y2="15"/>
-                </svg>
-              </div>
-              <p class="drop-title">Drag &amp; drop face image or video</p>
-              <p class="drop-sub">Supports JPG, PNG, WEBP, MP4, AVI, MOV, MKV (max 200 MB)</p>
-              <button type="button" class="btn btn-secondary" id="browse-btn">Browse File</button>
-            </div>
-
-            <div class="preview-wrapper hidden" id="preview-wrapper">
-              <img id="image-preview" class="media-preview hidden" alt="Uploaded preview" />
-              <video id="video-preview" class="media-preview hidden" controls muted></video>
-              <div class="file-meta">
-                <span id="selected-filename" class="mono"></span>
-                <button type="button" class="btn-link" id="clear-file-btn">Change</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="action-row">
-            <button type="button" class="btn btn-primary btn-full" id="analyze-btn" disabled>
-              <span class="btn-label">Run Forensic Analysis</span>
-              <span class="spinner hidden" id="analyze-spinner"></span>
-            </button>
-          </div>
-
-          <div class="sample-bar">
-            <span class="sample-label">Quick Demo Samples:</span>
-            <div class="sample-buttons">
-              <button type="button" class="btn btn-ghost" data-sample="image">Sample Face (.jpg)</button>
-              <button type="button" class="btn btn-ghost" data-sample="video">Sample Video (.mp4)</button>
-            </div>
-          </div>
-
-          <div class="error-banner hidden" id="error-banner"></div>
+    <!-- =========================================================
+         1. OVERVIEW TAB
+         ========================================================= -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="section-header">
+        <div>
+          <h2>System Overview &amp; Checkpoint Readiness</h2>
+          <p class="section-desc">Live checkpoint availability, dataset validation status, demo pipeline verification, and recent investigations.</p>
         </div>
-
-        <!-- Right Column: Forensic Results -->
-        <div class="card results-card" id="results-card">
-          <div class="empty-state" id="results-empty">
-            <div class="empty-radar">
-              <div class="radar-ring"></div>
-              <div class="radar-ring delay"></div>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <path d="M9 12l2 2 4-4"/>
-              </svg>
-            </div>
-            <h3>Ready for Visual Forensic Inspection</h3>
-            <p>Upload a face image or video, or click a Quick Demo Sample to run visual facial-frame deepfake analysis.</p>
-          </div>
-
-          <div class="results-content hidden" id="results-content">
-            <div class="verdict-hero" id="verdict-hero">
-              <div class="verdict-left">
-                <div class="eyebrow-row">
-                  <span class="eyebrow">OVERALL DETECTION STATUS</span>
-                  <span class="badge badge-cyan" id="mode-badge">Visual Mode</span>
-                </div>
-                <div class="verdict-badge" id="verdict-badge">UNCERTAIN / NEEDS REVIEW</div>
-                <div class="verdict-meta mono">
-                  <span id="meta-type">IMAGE</span> &bull;
-                  <span id="meta-faces">1 face frame(s)</span> &bull;
-                  <span>Visual Prob: <strong id="hero-prob-val">0.0000</strong></span>
-                </div>
-              </div>
-
-              <div class="gauge-box">
-                <svg class="gauge-svg" viewBox="0 0 120 120">
-                  <circle class="gauge-track" cx="60" cy="60" r="50" />
-                  <circle class="gauge-fill" id="gauge-fill" cx="60" cy="60" r="50" />
-                </svg>
-                <div class="gauge-center">
-                  <span class="gauge-value mono" id="gauge-value">0.0%</span>
-                  <span class="gauge-label" id="gauge-label">AMBIGUITY</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Visual Model Telemetry -->
-            <div class="subpanel">
-              <div class="subpanel-header">
-                <h3 id="telemetry-title">Visual Model Telemetry</h3>
-                <span class="mono fused-pill">Visual Prob: <strong id="fused-prob-val">N/A</strong></span>
-              </div>
-
-              <div class="model-bars" id="model-bars"></div>
-
-              <div class="threshold-legend mono">
-                <span>&lt; 0.35 REAL</span>
-                <span>0.35 – 0.65 UNCERTAIN</span>
-                <span>&gt; 0.65 DEEPFAKE</span>
-              </div>
-            </div>
-
-            <!-- Video Dynamics & Timeline (only for videos) -->
-            <div class="subpanel hidden" id="video-panel">
-              <div class="subpanel-header">
-                <h3>Video Frame Forensic Analysis</h3>
-                <span class="mono" id="video-agg-badge">top_k_suspicious</span>
-              </div>
-
-              <div class="kpi-strip" id="video-kpis"></div>
-
-              <div class="timeline-box">
-                <div class="timeline-title">Frame-by-Frame Visual Score Timeline (Anomaly Score, Not Confirmed Manipulation Location)</div>
-                <div id="timeline-chart" class="timeline-chart"></div>
-              </div>
-
-              <div class="frame-table-wrap">
-                <div class="timeline-title" style="margin-top: 12px;">Timestamped Frame Predictions</div>
-                <div class="frame-table-scroll">
-                  <table class="frame-table">
-                    <thead>
-                      <tr>
-                        <th>Frame</th>
-                        <th>Timestamp</th>
-                        <th>Face</th>
-                        <th>Visual Prob</th>
-                        <th>Frame Status</th>
-                      </tr>
-                    </thead>
-                    <tbody id="frame-predictions-tbody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- Rationale, Limitations & Export -->
-            <div class="subpanel rationale-panel">
-              <div class="subpanel-header">
-                <h3>Forensic Explanation &amp; Scope</h3>
-                <button type="button" class="btn btn-ghost btn-sm" id="download-json-btn">Export JSON Report</button>
-              </div>
-              <p id="forensic-reason" class="reason-text"></p>
-              <ul id="forensic-limitations" class="limitations-list"></ul>
-              <p id="forensic-disclaimer" class="disclaimer-text"></p>
-            </div>
-          </div>
-        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="overview-refresh-btn">Refresh Status</button>
       </div>
-    </section>
 
-    <!-- TAB 2: MODEL & METRICS -->
-    <section id="tab-metrics" class="tab-panel">
-      <div class="metrics-grid">
-        <div class="card">
-          <div class="card-header">
-            <h2>Active Pipeline Architecture</h2>
-            <span class="badge badge-cyan" id="arch-mode-badge">Visual Prototype</span>
-          </div>
-          <div class="arch-flow" id="arch-flow">
-            <div class="arch-node">
-              <strong>1. Face Extraction</strong>
-              <span>Face detection (MediaPipe / OpenCV fallback) &rarr; 224&times;224 RGB crop</span>
-            </div>
-            <div class="arch-node">
-              <strong>2. Visual Classifier</strong>
-              <span id="arch-models-text">Checking model checkpoint availability...</span>
-            </div>
-            <div class="arch-node">
-              <strong>3. Video Aggregation</strong>
-              <span>Frame sampling + Top-K suspicious score aggregation</span>
-            </div>
-            <div class="arch-node">
-              <strong>4. Uncertainty Forensic Layer</strong>
-              <span>Face density check &amp; dual-threshold verdict (REAL / DEEPFAKE / UNCERTAIN)</span>
-            </div>
+      <!-- Permanent Demo Mode Banner -->
+      <div class="demo-banner" role="region" aria-label="Demo Mode Controls">
+        <div class="demo-banner-info">
+          <span class="badge badge-amber mono">DEMO MODE</span>
+          <div>
+            <strong>Permanent Demo Mode — Pipeline Verification</strong>
+            <p class="muted-text">Run deterministic synthetic/sample media through the live visual and audio pipelines. Clearly labeled as synthetic sample output, not real forensic evidence.</p>
           </div>
         </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Training &amp; Checkpoint Status</h2>
-            <span class="badge badge-neutral" id="metrics-status-badge">Checking...</span>
-          </div>
-          <div id="training-summary" class="training-summary"></div>
+        <div class="demo-banner-actions">
+          <button type="button" class="btn btn-secondary" id="demo-video-btn">
+            <span class="mono tag-demo">DEMO MODE</span>
+            Demo Video Investigation
+          </button>
+          <button type="button" class="btn btn-secondary" id="demo-audio-btn">
+            <span class="mono tag-demo">DEMO MODE</span>
+            Demo Audio Investigation
+          </button>
         </div>
       </div>
 
-      <div class="card plots-card hidden" id="plots-card">
+      <!-- 4 Availability & Summary Cards -->
+      <div class="overview-grid">
+        <!-- Visual Branch Card -->
+        <article class="card" id="overview-visual-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">VISUAL BRANCH</span>
+              <h3>MobileNetV2 Face Forensics</h3>
+            </div>
+            <span class="badge badge-muted mono" id="ov-visual-badge">Checking</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt>Checkpoint Status</dt>
+              <dd id="ov-visual-status">Loading...</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Checkpoint Path</dt>
+              <dd class="mono break-all" id="ov-visual-path">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Artifact Size</dt>
+              <dd class="mono" id="ov-visual-size">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Runtime Note</dt>
+              <dd id="ov-visual-note" class="muted-text">—</dd>
+            </div>
+          </dl>
+        </article>
+
+        <!-- Audio Branch Card -->
+        <article class="card" id="overview-audio-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">AUDIO BRANCH</span>
+              <h3>EfficientNetB0 Spectrogram</h3>
+            </div>
+            <span class="badge badge-muted mono" id="ov-audio-badge">Checking</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt>Checkpoint Status</dt>
+              <dd id="ov-audio-status">Loading...</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Checkpoint Path</dt>
+              <dd class="mono break-all" id="ov-audio-path">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Artifact Size</dt>
+              <dd class="mono" id="ov-audio-size">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Runtime Note</dt>
+              <dd id="ov-audio-note" class="muted-text">—</dd>
+            </div>
+          </dl>
+        </article>
+
+        <!-- Dataset Status Card -->
+        <article class="card" id="overview-dataset-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">DATASET STATUS</span>
+              <h3>Manifest &amp; Split Integrity</h3>
+            </div>
+            <span class="badge badge-muted mono" id="ov-dataset-badge">Checking</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt>Active Dataset</dt>
+              <dd id="ov-dataset-name">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Split Strategy</dt>
+              <dd id="ov-dataset-split">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Identity Independence</dt>
+              <dd id="ov-dataset-identity">—</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Sample Counts</dt>
+              <dd class="mono" id="ov-dataset-counts">—</dd>
+            </div>
+          </dl>
+        </article>
+
+        <!-- Latest Experiment Card -->
+        <article class="card" id="overview-experiment-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">LATEST EVALUATION</span>
+              <h3>Experiment Summary</h3>
+            </div>
+            <span class="badge badge-muted mono" id="ov-exp-badge">Checking</span>
+          </div>
+          <div id="ov-exp-body">
+            <p class="muted-text">Checking evaluation artifacts...</p>
+          </div>
+          <div class="card-footer">
+            <button type="button" class="btn-link" id="ov-goto-perf-btn">Open Model Performance &rarr;</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Investigation History Table -->
+      <article class="card history-card">
         <div class="card-header">
-          <h2>Generated Evaluation &amp; Benchmark Plots</h2>
-        </div>
-        <div class="plots-grid" id="plots-grid"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: SCAN HISTORY -->
-    <section id="tab-history" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2>Recent Forensic Scans</h2>
+          <div>
+            <h3>Investigation History</h3>
+            <p class="muted-text">Recent visual and audio inspections persisted by the local backend.</p>
+          </div>
           <button type="button" class="btn btn-ghost btn-sm" id="clear-history-btn">Clear History</button>
         </div>
         <div class="table-wrap">
-          <table class="history-table">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Time (UTC)</th>
                 <th>Media</th>
                 <th>Type</th>
                 <th>Verdict</th>
-                <th>Visual Prob</th>
+                <th>Probability</th>
                 <th>Confidence / Ambiguity</th>
+                <th>Source</th>
               </tr>
             </thead>
-            <tbody id="history-tbody">
-              <tr><td colspan="6" class="empty-cell">No scans recorded yet.</td></tr>
+            <tbody id="overview-history-tbody">
+              <tr><td colspan="7" class="empty-cell">Loading investigation history...</td></tr>
             </tbody>
           </table>
         </div>
+      </article>
+    </section>
+
+    <!-- =========================================================
+         2. VIDEO INVESTIGATION TAB
+         ========================================================= -->
+    <section id="tab-video" class="tab-panel" role="tabpanel">
+      <div class="investigation-layout">
+        <!-- Left Column: Ingestion & Job Progress -->
+        <aside class="card ingestion-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">VISUAL + STREAM PROBE</span>
+              <h2>Video Investigation</h2>
+            </div>
+            <span class="badge badge-muted mono">MP4 / AVI / MOV / MKV / WEBM</span>
+          </div>
+
+          <div class="dropzone" id="video-dropzone">
+            <input type="file" id="video-file-input" accept=".mp4,.avi,.mov,.mkv,.webm" hidden />
+            <div class="dropzone-prompt" id="video-dropzone-prompt">
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="2" y="5" width="15" height="14" rx="2"/>
+                  <polygon points="17 10 22 7 22 17 17 14"/>
+                </svg>
+              </div>
+              <p class="drop-title">Select or drop a video file</p>
+              <p class="drop-sub">Accepted: .mp4, .avi, .mov, .mkv, .webm (max 200 MB)</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="video-browse-btn">Browse Video</button>
+            </div>
+
+            <div class="preview-wrapper hidden" id="video-preview-wrapper">
+              <video id="video-player" class="video-player" controls playsinline></video>
+              <div class="file-meta">
+                <span id="video-selected-name" class="mono"></span>
+                <button type="button" class="btn-link" id="video-clear-btn">Change File</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button type="button" class="btn btn-primary btn-full" id="video-analyze-btn" disabled>
+              <span class="btn-label">Run Video Investigation</span>
+              <span class="spinner hidden" id="video-spinner"></span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-full" id="video-demo-btn">
+              <span class="mono tag-demo">DEMO MODE</span>
+              Run Demo Video Investigation
+            </button>
+          </div>
+
+          <!-- Job Progress -->
+          <div class="job-box hidden" id="video-job-status">
+            <div class="job-head">
+              <span class="mono" id="video-job-label">Job queued...</span>
+              <span class="mono" id="video-job-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="video-job-bar" style="width: 0%"></div>
+            </div>
+            <p class="job-sub mono" id="video-job-meta"></p>
+          </div>
+
+          <div class="error-banner hidden" id="video-error-banner" role="alert"></div>
+        </aside>
+
+        <!-- Right Column: Video Results -->
+        <div class="results-column">
+          <div class="card empty-card" id="video-results-empty">
+            <h3>No Video Investigation Loaded</h3>
+            <p class="muted-text">Upload a video file or run Demo Video Investigation to inspect sampled face crops, frame-by-frame visual probabilities, and extracted audio stream telemetry.</p>
+          </div>
+
+          <div class="results-stack hidden" id="video-results-content">
+            <!-- Demo Notice -->
+            <div class="notice-banner notice-amber hidden" id="video-demo-banner">
+              <span class="badge badge-amber mono">DEMO MODE</span>
+              <span id="video-demo-text">DEMO MODE: Synthetic/sample media — not real forensic evidence.</span>
+            </div>
+
+            <!-- Verdict & Separate Probability vs Ambiguity/Confidence -->
+            <article class="card">
+              <div class="verdict-header" id="video-verdict-box">
+                <div>
+                  <span class="eyebrow">VISUAL FORENSIC VERDICT</span>
+                  <div class="verdict-title" id="video-verdict-badge">UNCERTAIN / NEEDS REVIEW</div>
+                  <p class="mono muted-text" id="video-verdict-meta">—</p>
+                </div>
+                <div class="verdict-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="video-export-json-btn">Export JSON Report</button>
+                </div>
+              </div>
+
+              <div class="metric-strip">
+                <div class="metric-box">
+                  <span class="metric-label">Visual Probability</span>
+                  <span class="metric-value mono" id="video-prob-val">N/A</span>
+                  <span class="metric-hint">&lt;0.35 Real &bull; &gt;0.65 Deepfake</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label" id="video-score-label">Ambiguity / Confidence</span>
+                  <span class="metric-value mono" id="video-confidence-val">0.0%</span>
+                  <span class="metric-hint mono" id="video-ambiguity-sub">Ambiguity: —</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Detected Faces</span>
+                  <span class="metric-value mono" id="video-faces-val">0</span>
+                  <span class="metric-hint" id="video-sampled-val">0 sampled frames</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Aggregation</span>
+                  <span class="metric-value mono" id="video-agg-val">—</span>
+                  <span class="metric-hint" id="video-peak-val">Peak: —</span>
+                </div>
+              </div>
+
+              <div class="rationale-box">
+                <span class="eyebrow">UNCERTAINTY RATIONALE &amp; INTERPRETATION</span>
+                <p id="video-rationale-text" class="rationale-text"></p>
+                <ul id="video-limitations-list" class="limitations-list"></ul>
+                <p id="video-disclaimer-text" class="disclaimer-text"></p>
+              </div>
+            </article>
+
+            <!-- Frame-by-Frame Timeline & Table -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Frame-by-Frame Visual Score Timeline</h3>
+                  <p class="muted-text">Per-frame anomaly probability across sampled frames (not pixel-level localization).</p>
+                </div>
+                <div class="legend-inline mono">
+                  <span class="leg-real">&lt; 0.35 REAL</span>
+                  <span class="leg-uncertain">0.35–0.65 UNCERTAIN</span>
+                  <span class="leg-fake">&gt; 0.65 DEEPFAKE</span>
+                </div>
+              </div>
+
+              <div id="video-timeline-chart" class="svg-chart-box"></div>
+
+              <div class="sub-block">
+                <h4>Timestamped Frame Predictions</h4>
+                <div class="table-scroll">
+                  <table class="data-table compact">
+                    <thead>
+                      <tr>
+                        <th>Frame</th>
+                        <th>Timestamp</th>
+                        <th>Face</th>
+                        <th>Visual Prob</th>
+                        <th>Classification</th>
+                      </tr>
+                    </thead>
+                    <tbody id="video-frames-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sample Frame Gallery -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Sample Frame Gallery</h3>
+                  <p class="muted-text">Extracted video frame thumbnails with detected face bounding overlays and timestamps.</p>
+                </div>
+                <span class="badge badge-muted mono" id="video-gallery-count">0 frames</span>
+              </div>
+              <div id="video-sample-gallery" class="frame-gallery"></div>
+            </article>
+
+            <!-- Extracted Audio Stream Preview -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Extracted Audio Stream Preview</h3>
+                  <p class="muted-text">Audio stream extracted from the video container for waveform and spectrogram inspection.</p>
+                </div>
+                <span class="badge badge-muted mono" id="video-audio-badge">Checking</span>
+              </div>
+              <div id="video-audio-preview"></div>
+            </article>
+          </div>
+        </div>
       </div>
+    </section>
+
+    <!-- =========================================================
+         3. AUDIO INVESTIGATION TAB
+         ========================================================= -->
+    <section id="tab-audio" class="tab-panel" role="tabpanel">
+      <div class="investigation-layout">
+        <!-- Left Column: Audio/Video Upload -->
+        <aside class="card ingestion-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">SPECTROGRAM &amp; STREAM</span>
+              <h2>Audio Investigation</h2>
+            </div>
+            <span class="badge badge-muted mono">WAV / FLAC / MP3 / OGG / M4A / VIDEO</span>
+          </div>
+
+          <div class="dropzone" id="audio-dropzone">
+            <input type="file" id="audio-file-input" accept=".wav,.flac,.mp3,.ogg,.m4a,.mp4,.avi,.mov,.mkv,.webm" hidden />
+            <div class="dropzone-prompt" id="audio-dropzone-prompt">
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+              </div>
+              <p class="drop-title">Select or drop audio or video file</p>
+              <p class="drop-sub">Audio (.wav, .flac, .mp3, .ogg, .m4a) or video (.mp4, .avi, .mov, .mkv, .webm)</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="audio-browse-btn">Browse File</button>
+            </div>
+
+            <div class="preview-wrapper hidden" id="audio-preview-wrapper">
+              <audio id="audio-player" class="audio-player hidden" controls></audio>
+              <div class="notice-banner notice-muted hidden" id="audio-video-note">Video container selected — audio stream will be extracted server-side via FFmpeg.</div>
+              <div class="file-meta">
+                <span id="audio-selected-name" class="mono"></span>
+                <button type="button" class="btn-link" id="audio-clear-btn">Change File</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button type="button" class="btn btn-primary btn-full" id="audio-analyze-btn" disabled>
+              <span class="btn-label">Run Audio Investigation</span>
+              <span class="spinner hidden" id="audio-spinner"></span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-full" id="audio-demo-btn">
+              <span class="mono tag-demo">DEMO MODE</span>
+              Run Demo Audio Investigation
+            </button>
+          </div>
+
+          <div class="job-box hidden" id="audio-job-status">
+            <div class="job-head">
+              <span class="mono" id="audio-job-label">Job queued...</span>
+              <span class="mono" id="audio-job-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="audio-job-bar" style="width: 0%"></div>
+            </div>
+            <p class="job-sub mono" id="audio-job-meta"></p>
+          </div>
+
+          <div class="error-banner hidden" id="audio-error-banner" role="alert"></div>
+        </aside>
+
+        <!-- Right Column: Audio Results -->
+        <div class="results-column">
+          <div class="card empty-card" id="audio-results-empty">
+            <h3>No Audio Investigation Loaded</h3>
+            <p class="muted-text">Upload an audio or video file, or run Demo Audio Investigation to inspect the 16 kHz waveform, log-Mel spectrogram evidence, and segment timestamps.</p>
+          </div>
+
+          <div class="results-stack hidden" id="audio-results-content">
+            <div class="notice-banner notice-amber hidden" id="audio-demo-banner">
+              <span class="badge badge-amber mono">DEMO MODE</span>
+              <span id="audio-demo-text">DEMO MODE: Synthetic/sample media — not real forensic evidence.</span>
+            </div>
+
+            <div class="notice-banner notice-amber hidden" id="audio-missing-banner">
+              <strong>No Audio Stream Detected</strong>
+              <span id="audio-missing-text">No playable or extractable audio stream was found in this media file.</span>
+            </div>
+
+            <!-- Audio Model Status & Verdict -->
+            <article class="card">
+              <div class="verdict-header">
+                <div>
+                  <span class="eyebrow">AUDIO BRANCH STATUS &amp; VERDICT</span>
+                  <div class="verdict-title" id="audio-verdict-badge">Checking</div>
+                  <p class="mono muted-text" id="audio-verdict-meta">—</p>
+                </div>
+                <div class="verdict-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="audio-export-json-btn">Export JSON Report</button>
+                </div>
+              </div>
+
+              <div class="notice-banner notice-muted hidden" id="audio-disabled-banner">
+                <strong>EfficientNetB0 Audio Model:</strong>
+                <span id="audio-disabled-text">Model checkpoint unavailable — inference disabled.</span>
+              </div>
+
+              <div class="metric-strip">
+                <div class="metric-box">
+                  <span class="metric-label">Audio Probability</span>
+                  <span class="metric-value mono" id="audio-prob-val">Disabled</span>
+                  <span class="metric-hint">EfficientNetB0 sigmoid score</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label" id="audio-score-label">Confidence / Ambiguity</span>
+                  <span class="metric-value mono" id="audio-confidence-val">—</span>
+                  <span class="metric-hint mono" id="audio-ambiguity-sub">—</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Audio Stream</span>
+                  <span class="metric-value mono" id="audio-stream-val">—</span>
+                  <span class="metric-hint mono" id="audio-duration-val">—</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Extracted Segments</span>
+                  <span class="metric-value mono" id="audio-seg-count-val">0</span>
+                  <span class="metric-hint">3.0s window / 1.5s hop</span>
+                </div>
+              </div>
+
+              <p id="audio-rationale-text" class="rationale-text"></p>
+            </article>
+
+            <!-- Waveform & Mel-Spectrogram Evidence -->
+            <div class="evidence-grid">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Audio Waveform</h3>
+                    <p class="muted-text">Normalized 16 kHz mono amplitude envelope over time.</p>
+                  </div>
+                </div>
+                <div id="audio-waveform-chart" class="svg-chart-box"></div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Mel-Spectrogram Evidence</h3>
+                    <p class="muted-text">Log-Mel frequency representation (20–8000 Hz, 128 Mel bins).</p>
+                  </div>
+                </div>
+                <div id="audio-spectrogram-wrap" class="spectrogram-box"></div>
+              </article>
+            </div>
+
+            <!-- Audio Segment Table -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Audio Segment Alignment Table</h3>
+                  <p class="muted-text">Time-aligned 3.0 s segments with frame bounds and branch prediction status.</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Segment</th>
+                      <th>Time Window (s)</th>
+                      <th>Frame Range</th>
+                      <th>Score / Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="audio-segments-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. MODEL PERFORMANCE TAB
+         ========================================================= -->
+    <section id="tab-performance" class="tab-panel" role="tabpanel">
+      <div class="section-header">
+        <div>
+          <h2>Model Performance &amp; Held-Out Evaluation</h2>
+          <p class="section-desc">Actual evaluation metrics, identity-independence validation, dataset provenance, and generated diagnostic plots.</p>
+        </div>
+        <div class="selector-controls">
+          <label for="experiment-select" class="sr-only">Select Experiment</label>
+          <select id="experiment-select" class="select-input">
+            <option value="">Loading experiments...</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="refresh-experiments-btn">Refresh</button>
+        </div>
+      </div>
+
+      <!-- Honest Empty State -->
+      <div class="card empty-card hidden" id="performance-empty">
+        <h3>No Held-Out Evaluation Artifacts Found</h3>
+        <p class="muted-text">No formal evaluation runs (<code>metrics.json</code>) are currently present under <code>experiments/</code> or <code>outputs/evaluation/</code>. Run <code>scripts/train_visual.py</code> or <code>scripts/train_audio.py</code> to generate held-out evaluation metrics and diagnostic plots. No placeholder metrics are fabricated.</p>
+      </div>
+
+      <!-- Experiment Details -->
+      <div class="results-stack hidden" id="performance-content">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow" id="perf-branch-eyebrow">EXPERIMENT EVALUATION</span>
+              <h3 id="perf-exp-title">—</h3>
+            </div>
+            <span class="badge mono" id="perf-identity-badge">Checking split integrity...</span>
+          </div>
+
+          <div class="metrics-kpi-grid" id="perf-metrics-grid"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3>Dataset &amp; Checkpoint Provenance</h3>
+              <p class="muted-text">Metadata recorded alongside the evaluation run.</p>
+            </div>
+          </div>
+          <dl class="metadata-grid" id="perf-metadata-grid"></dl>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3>Evaluation &amp; Training Curves</h3>
+              <p class="muted-text">Rendered plots from the selected experiment directory.</p>
+            </div>
+          </div>
+          <div id="perf-plots-grid" class="plots-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. MULTIMODAL STATUS TAB
+         ========================================================= -->
+    <section id="tab-multimodal" class="tab-panel" role="tabpanel">
+      <div class="section-header">
+        <div>
+          <h2>Multimodal Architecture &amp; Milestone Status</h2>
+          <p class="section-desc">Honest operational status of independent modality branches and upcoming fusion roadmap.</p>
+        </div>
+      </div>
+
+      <!-- Prominent Honest Milestone 3 Notice -->
+      <article class="card notice-card-milestone">
+        <div class="milestone-banner-head">
+          <span class="badge badge-amber mono">MILESTONE 3 SCHEDULED</span>
+          <h3>Fusion &amp; Cross-Modal Attention Status</h3>
+        </div>
+        <p class="milestone-statement" id="mm-schedule-message">Cross-modal attention and multimodal fusion are scheduled for Milestone 3.</p>
+        <p class="muted-text">In Milestone 2, visual (MobileNetV2) and audio (EfficientNetB0) pipelines operate strictly as independent branches. No combined multimodal verdicts, cross-modal attention weights, or joint confidence scores are computed or fabricated.</p>
+      </article>
+
+      <!-- Side-by-Side Branch Cards -->
+      <div class="two-col-grid">
+        <article class="card" id="mm-visual-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">BRANCH 1 &bull; VISUAL</span>
+              <h3>MobileNetV2 Face Classifier</h3>
+            </div>
+            <span class="badge badge-muted mono" id="mm-visual-badge">Checking</span>
+          </div>
+          <dl class="kv-list" id="mm-visual-details"></dl>
+        </article>
+
+        <article class="card" id="mm-audio-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">BRANCH 2 &bull; AUDIO</span>
+              <h3>EfficientNetB0 Spectrogram Classifier</h3>
+            </div>
+            <span class="badge badge-muted mono" id="mm-audio-badge">Checking</span>
+          </div>
+          <dl class="kv-list" id="mm-audio-details"></dl>
+        </article>
+      </div>
+
+      <!-- Milestone Scope Table -->
+      <article class="card" style="margin-top: 16px;">
+        <div class="card-header">
+          <div>
+            <h3>Pipeline Milestone Boundaries</h3>
+            <p class="muted-text">Verified capability matrix across implementation milestones.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Milestone</th>
+                <th>Scope</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">Milestone 1</td>
+                <td>FFmpeg audio extraction, 3-channel z-score Mel-spectrograms, leakage-free subject &amp; clip manifests (ASVspoof audio-only, FakeAVCeleb A/V)</td>
+                <td><span class="badge badge-green mono">Implemented</span></td>
+              </tr>
+              <tr>
+                <td class="mono">Milestone 2</td>
+                <td>Independent Visual (MobileNetV2) &amp; Audio (EfficientNetB0) training/evaluation pipelines, honest checkpoint registry, forensic dashboard &amp; Demo Mode</td>
+                <td><span class="badge badge-green mono">Active</span></td>
+              </tr>
+              <tr>
+                <td class="mono">Milestone 3</td>
+                <td>Cross-modal attention alignment, joint audio-visual fusion layer, and calibrated multimodal verdicts</td>
+                <td><span class="badge badge-amber mono">Scheduled</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
     </section>
   </main>
 

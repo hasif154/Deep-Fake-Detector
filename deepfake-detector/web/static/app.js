@@ -13,6 +13,7 @@
     modelsStatus: null,
     healthData: null,
     experiments: [],
+    latestExperiment: null,
     selectedExperimentId: "",
     videoFile: null,
     videoObjectUrl: null,
@@ -322,11 +323,13 @@
       return;
     }
 
-    const latest = experiments[0];
+    const latest =
+      (state.latestExperiment && state.latestExperiment.available ? state.latestExperiment : null) ||
+      experiments[0];
     const meta = latest.metadata || {};
-    const metrics = latest.metrics || latest;
+    const metrics = latest.metrics || latest.summary_metrics || {};
 
-    const idValid = meta.identity_independent_valid ?? latest.identity_independent_valid;
+    const idValid = meta.identity_independent_valid ?? latest.identity_independent_valid ?? metrics.identity_independent_valid;
     if (idValid === true) {
       dsBadge.className = "badge badge-green mono";
       dsBadge.textContent = "Validated";
@@ -344,7 +347,7 @@
     el("ov-dataset-name").textContent =
       meta.dataset_name
         ? `${meta.dataset_name}${meta.dataset_version ? ` (v${meta.dataset_version})` : ""}`
-        : latest.dataset_name || latest.name || latest.id;
+        : latest.dataset_name || latest.name || latest.exp_id || latest.id;
     el("ov-dataset-split").textContent = meta.split_strategy || "Subject + clip connected-components";
     const splits = meta.split_counts || {};
     const splitStr =
@@ -356,7 +359,19 @@
     el("ov-dataset-counts").textContent = splitStr;
 
     expBadge.className = "badge badge-blue mono";
-    expBadge.textContent = latest.branch || latest.id || "Evaluated";
+    expBadge.textContent = latest.branch || latest.exp_id || latest.id || "Recorded";
+
+    const hasEval = latest.has_evaluation !== undefined
+      ? Boolean(latest.has_evaluation)
+      : metrics.accuracy !== undefined && metrics.accuracy !== null;
+
+    if (!hasEval) {
+      expBody.innerHTML = `
+        <div class="muted-text" style="margin-bottom:6px;"><strong>${escapeHtml(latest.name || latest.exp_id || latest.id)}</strong></div>
+        <p class="muted-text">${escapeHtml(latest.note || "No full evaluation metrics.json available yet.")}</p>
+      `;
+      return;
+    }
 
     const acc = metrics.accuracy;
     const auc = metrics.roc_auc ?? metrics.auc;
@@ -364,7 +379,7 @@
     const spec = metrics.specificity;
 
     expBody.innerHTML = `
-      <div class="muted-text"><strong>${escapeHtml(latest.name || latest.id)}</strong></div>
+      <div class="muted-text"><strong>${escapeHtml(latest.name || latest.exp_id || latest.id)}</strong></div>
       <div class="exp-mini-kpis">
         <div class="mini-kpi"><div class="mini-kpi-val mono">${formatMetricPct(acc)}</div><div class="mini-kpi-lbl">Accuracy</div></div>
         <div class="mini-kpi"><div class="mini-kpi-val mono">${formatNumber(auc, 4)}</div><div class="mini-kpi-lbl">ROC-AUC</div></div>
@@ -653,7 +668,8 @@
     renderSampleFrameGallery(sampleFrames);
 
     const audioEvidence = data.audio_evidence || data.audio || (data.evidence && data.evidence.audio) || null;
-    renderVideoAudioPreview(audioEvidence);
+    const audioAnalysis = data.audio_analysis || null;
+    renderVideoAudioPreview(audioEvidence, audioAnalysis);
   }
 
   function renderTimelineChart(container, frames) {
@@ -778,11 +794,25 @@
       .join("");
   }
 
-  function renderVideoAudioPreview(audioEv) {
+  function renderVideoAudioPreview(audioEv, audioAnalysis) {
     const badge = el("video-audio-badge");
     const container = el("video-audio-preview");
+    const analysis = audioAnalysis || audioEv || {};
+    const hasAudio = audioEv ? audioEv.has_audio !== false : Boolean(analysis.has_audio);
 
-    if (!audioEv || audioEv.has_audio === false) {
+    if (!audioEv && !audioAnalysis) {
+      badge.className = "badge badge-muted mono";
+      badge.textContent = "No Audio Stream";
+      container.innerHTML = `
+        <div class="notice-banner notice-muted">
+          <strong>No audio stream detected</strong>
+          <span>This video container does not contain an extractable audio stream.</span>
+        </div>
+      `;
+      return;
+    }
+
+    if (!hasAudio) {
       badge.className = "badge badge-muted mono";
       badge.textContent = "No Audio Stream";
       container.innerHTML = `
@@ -795,12 +825,13 @@
     }
 
     badge.className = "badge badge-blue mono";
-    badge.textContent = audioEv.sample_rate ? `${audioEv.sample_rate} Hz` : "Audio Stream Present";
+    badge.textContent = audioEv && audioEv.sample_rate ? `${audioEv.sample_rate} Hz` : "Audio Stream Present";
 
-    const audioModelAvail = Boolean(audioEv.model_available);
+    const audioModelAvail = Boolean(analysis.model_available);
+    const audioProb = analysis.audio_probability ?? analysis.prediction_probability;
     const modelNotice = audioModelAvail
-      ? `<div class="notice-banner notice-green" style="margin-bottom:12px;">Audio Verdict: <strong>${escapeHtml(audioEv.verdict || "N/A")}</strong> (Prob: ${formatProb(audioEv.audio_probability ?? audioEv.prediction_probability)})</div>`
-      : `<div class="notice-banner notice-muted" style="margin-bottom:12px;"><strong>Audio Branch:</strong> ${escapeHtml(audioEv.model_status || AUDIO_UNAVAILABLE_MSG)}</div>`;
+      ? `<div class="notice-banner notice-green" style="margin-bottom:12px;">Audio Verdict: <strong>${escapeHtml(analysis.verdict || "N/A")}</strong> (Prob: ${formatProb(audioProb)})</div>`
+      : `<div class="notice-banner notice-muted" style="margin-bottom:12px;"><strong>Audio Branch:</strong> ${escapeHtml(analysis.model_status || AUDIO_UNAVAILABLE_MSG)}</div>`;
 
     container.innerHTML = `
       ${modelNotice}
@@ -813,7 +844,7 @@
           <div class="eyebrow" style="margin-bottom:6px;">MEL-SPECTROGRAM PREVIEW</div>
           <div class="spectrogram-box">
             ${
-              audioEv.spectrogram_image_data_uri
+              audioEv && audioEv.spectrogram_image_data_uri
                 ? `<img src="${audioEv.spectrogram_image_data_uri}" alt="Extracted video audio Mel-spectrogram" />`
                 : `<span class="muted-text">Spectrogram preview unavailable.</span>`
             }
@@ -822,7 +853,8 @@
       </div>
     `;
 
-    renderWaveformSvg(el("video-audio-waveform-box"), audioEv.waveform || audioEv.waveform_points || []);
+    const waveformPts = (audioEv && (audioEv.waveform || audioEv.waveform_points)) || [];
+    renderWaveformSvg(el("video-audio-waveform-box"), waveformPts);
   }
 
   el("video-export-json-btn").addEventListener("click", () => {
@@ -1152,9 +1184,11 @@
       const data = await fetchJson("/api/experiments");
       const list = Array.isArray(data) ? data : data.experiments || data.items || [];
       state.experiments = list;
+      state.latestExperiment = !Array.isArray(data) && data.latest ? data.latest : null;
       return list;
     } catch {
       state.experiments = [];
+      state.latestExperiment = null;
       return [];
     }
   }
@@ -1222,13 +1256,13 @@
     el("performance-empty").classList.add("hidden");
     el("performance-content").classList.remove("hidden");
 
-    const metrics = detail.metrics || detail;
+    const metrics = detail.metrics || detail.summary_metrics || {};
     const meta = detail.metadata || detail.experiment_metadata || {};
 
-    el("perf-branch-eyebrow").textContent = `${(detail.branch || meta.branch || "MODEL").toUpperCase()} EVALUATION`;
-    el("perf-exp-title").textContent = detail.name || detail.id || "Experiment";
+    el("perf-branch-eyebrow").textContent = `${(detail.branch || meta.branch_name || meta.branch || "MODEL").toUpperCase()} EVALUATION`;
+    el("perf-exp-title").textContent = detail.name || detail.exp_id || detail.id || "Experiment";
 
-    const idValid = meta.identity_independent_valid ?? detail.identity_independent_valid;
+    const idValid = meta.identity_independent_valid ?? detail.identity_independent_valid ?? metrics.identity_independent_valid;
     const idBadge = el("perf-identity-badge");
     if (idValid === true) {
       idBadge.className = "badge badge-green mono";

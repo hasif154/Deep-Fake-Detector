@@ -1,0 +1,29 @@
+# Datasets
+datasets/
+datasets/raw/
+datasets/processed/
+
+# Model checkpoints and weights
+*.keras
+*.h5
+*.weights.h5
+
+# Audio and numpy arrays
+*.wav
+*.flac
+*.mp3
+*.npy
+
+# Outputs and logs
+outputs/
+
+# Python environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment variables and credentials
+.env
+*credentials*.json

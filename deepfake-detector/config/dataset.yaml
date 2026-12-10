@@ -45,3 +45,27 @@ dataset_preparation:
     random_brightness: 0.1 # max delta
     random_contrast: [0.8, 1.2] # lower and upper bounds
 
+multimodal:
+  manifests_dir: "datasets/manifests"
+  raw_sources:
+    fakeavceleb:
+      path: "datasets/raw/fakeavceleb"
+      modality: "multimodal"
+      access_type: "form"
+    asvspoof:
+      path: "datasets/raw/asvspoof"
+      modality: "audio_only"
+      access_type: "open"
+    faceforensics:
+      path: "datasets/raw/faceforensics"
+      modality: "visual_only"
+      access_type: "form"
+  split_ratios:
+    train: 0.7
+    validation: 0.15
+    test: 0.15
+  leakage_group_keys:
+    - "subject_id"
+    - "source_clip_id"
+
+

@@ -10,11 +10,15 @@ from common.image_utils import load_image
 from preprocessing.face_detector import FaceDetector
 from preprocessing.face_cropper import crop_face
 from preprocessing.image_resizer import resize_image
+from datetime import datetime, timezone
 from inference.utils import (
     load_ensemble_models,
+    inspect_configured_models,
+    compute_verdict_scores,
     fuse_probabilities,
     evaluate_forensic_uncertainty,
     HONEST_SCOPE_DISCLAIMER,
+    PROTOTYPE_LIMITATIONS,
 )
 
 logger = logging.getLogger(__name__)
@@ -104,6 +108,9 @@ def predict_single_image(
         face_box = detector.detect_largest_face(rgb_image, min_face_size=min_face_size)
 
     # 4. Handle No-Face Case
+    availability = inspect_configured_models(config)
+    timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
     if face_box is None:
         logger.warning("No face detected in the provided image.")
         # Single image with no face -> UNCERTAIN / NEEDS REVIEW
@@ -113,16 +120,29 @@ def predict_single_image(
             face_count=0,
             config=config
         )
+        scores = compute_verdict_scores(verdict, 0.5, face_count=0)
         return InferenceResult({
             "input_type": "image",
+            "analysis_timestamp": timestamp_utc,
             "face_detected": False,
             "bounding_box": None,
+            "model_availability": availability,
+            "active_models": list(models.keys()),
+            "ensemble_mode": len(models) >= 2,
             "model_probabilities": {},
             "fused_probability": 0.5,
+            "aggregated_visual_score": None,
+            "prediction_probability": scores["prediction_probability"],
             "verdict": verdict,
-            "confidence": 0.0,
+            "confidence": scores["confidence"],
+            "ambiguity_score": scores["ambiguity_score"],
+            "uncertainty_score": scores["uncertainty_score"],
+            "score_label": scores["score_label"],
+            "sampled_frames": 1,
+            "detected_faces": 0,
             "reason": reason,
             "forensic_metrics": metrics,
+            "limitations": PROTOTYPE_LIMITATIONS,
             "disclaimer": HONEST_SCOPE_DISCLAIMER
         })
 
@@ -138,10 +158,10 @@ def predict_single_image(
         try:
             if hasattr(m, "predict"):
                 pred = m.predict(input_tensor, verbose=0)
-                prob = float(np.squeeze(pred))
+                prob = float(np.asarray(pred).reshape(-1)[0])
             elif callable(m):
                 pred = m(input_tensor)
-                prob = float(np.squeeze(pred))
+                prob = float(np.asarray(pred).reshape(-1)[0])
             else:
                 prob = 0.5
             model_probs[name] = float(np.clip(prob, 0.0, 1.0))
@@ -168,26 +188,36 @@ def predict_single_image(
         config=single_img_config
     )
 
-    if verdict == "REAL":
-        confidence = (1.0 - fused_prob) * 100.0
-    elif verdict == "DEEPFAKE":
-        confidence = fused_prob * 100.0
-    else:
-        confidence = (1.0 - 2.0 * abs(fused_prob - 0.5)) * 100.0
+    scores = compute_verdict_scores(verdict, fused_prob, face_count=1)
 
     result = InferenceResult({
         "input_type": "image",
+        "analysis_timestamp": timestamp_utc,
         "face_detected": True,
         "bounding_box": face_box,
+        "model_availability": availability,
+        "active_models": list(models.keys()),
+        "ensemble_mode": len(models) >= 2,
         "model_probabilities": model_probs,
         "fused_probability": fused_prob,
+        "aggregated_visual_score": fused_prob,
+        "prediction_probability": scores["prediction_probability"],
         "verdict": verdict,
-        "confidence": float(confidence),
+        "confidence": float(scores["confidence"]),
+        "ambiguity_score": float(scores["ambiguity_score"]),
+        "uncertainty_score": float(scores["uncertainty_score"]),
+        "score_label": scores["score_label"],
+        "sampled_frames": 1,
+        "detected_faces": 1,
         "reason": reason,
         "forensic_metrics": metrics,
+        "limitations": PROTOTYPE_LIMITATIONS,
         "disclaimer": HONEST_SCOPE_DISCLAIMER
     })
     
-    logger.info(f"Image Inference Complete: Verdict={verdict} ({confidence:.1f}%), Fused Prob={fused_prob:.3f}")
+    logger.info(
+        f"Image Inference Complete: Verdict={verdict}, Prob={fused_prob:.3f}, "
+        f"ScoreLabel={scores['score_label']} ({scores['ambiguity_score']:.1f}% ambiguity)"
+    )
     return result
 

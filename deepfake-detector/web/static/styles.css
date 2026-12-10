@@ -521,11 +521,70 @@ body {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(15, 23, 42, 0.8));
 }
 
+.eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .eyebrow {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   color: var(--text-muted);
   font-weight: 600;
+}
+
+.model-disabled-row {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.07);
+  border: 1px dashed var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.frame-table-scroll {
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #060a13;
+}
+
+.frame-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.frame-table th,
+.frame-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.frame-table thead th {
+  position: sticky;
+  top: 0;
+  background: #0c1322;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.limitations-list {
+  margin: 8px 0 10px 18px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: grid;
+  gap: 4px;
 }
 
 .verdict-badge {

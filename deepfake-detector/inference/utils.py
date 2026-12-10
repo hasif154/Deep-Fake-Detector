@@ -1,4 +1,4 @@
-"""Utilities for model inference, ensemble loading, probability fusion, and uncertainty-aware forensic evaluation."""
+"""Utilities for model inference, checkpoint availability checks, probability fusion, and uncertainty-aware forensic evaluation."""
 import os
 import logging
 from typing import Any, Dict, List, Optional, Tuple
@@ -12,6 +12,59 @@ HONEST_SCOPE_DISCLAIMER = (
     "manipulation artifacts. It cannot guarantee detection of novel, unseen generative AI "
     "architectures, non-facial tampering, or low-resolution compression degradation."
 )
+
+PROTOTYPE_LIMITATIONS = [
+    "Visual facial-frame analysis only (no audio, lip-sync, or cross-modal attention signals are evaluated).",
+    "Frame-level scores indicate visual anomaly likelihood, not confirmed pixel-level manipulation localization.",
+    "Active MobileNetV2 checkpoint (outputs/models/best_model.keras) is a baseline smoke-run model and is not calibrated for production forensic accuracy.",
+]
+
+
+def _resolve_model_path(path_value: Optional[str], project_root: str) -> Optional[str]:
+    """Resolves a configured model path relative to project_root."""
+    if not path_value or not isinstance(path_value, str):
+        return None
+    if os.path.isabs(path_value):
+        return os.path.normpath(path_value)
+    return os.path.normpath(os.path.join(project_root, path_value))
+
+
+def inspect_configured_models(
+    config: Dict[str, Any],
+    project_root: Optional[str] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Inspects configured model checkpoints on disk without loading weights into memory."""
+    if project_root is None:
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+    inf_cfg = config.get("inference", {})
+    models_cfg = inf_cfg.get("models", {})
+
+    specs = [
+        ("mobilenetv2", models_cfg.get("mobilenetv2_path", "outputs/models/best_model.keras")),
+        ("efficientnetb0", models_cfg.get("efficientnetb0_path", None)),
+    ]
+
+    availability: Dict[str, Dict[str, Any]] = {}
+    for name, raw_path in specs:
+        resolved = _resolve_model_path(raw_path, project_root)
+        exists = bool(resolved and os.path.isfile(resolved))
+        if not raw_path:
+            status = "not_configured"
+        elif exists:
+            status = "trained_checkpoint_available"
+        else:
+            status = "checkpoint_missing"
+
+        availability[name] = {
+            "configured_path": raw_path,
+            "resolved_path": resolved,
+            "available": exists,
+            "trained": exists,
+            "enabled": exists,
+            "status": status,
+        }
+    return availability
 
 
 def load_prediction_model(model_path: str) -> tf.keras.Model:
@@ -44,69 +97,56 @@ def load_ensemble_models(
     config: Dict[str, Any],
     project_root: Optional[str] = None
 ) -> Dict[str, tf.keras.Model]:
-    """Loads or instantiates the MobileNetV2 and EfficientNetB0 models for ensemble inference.
+    """Loads only trained model checkpoints configured in inference.yaml.
+    
+    Untrained backbones (e.g., ImageNet backbone with random classification head)
+    are intentionally excluded unless explicitly enabled via allow_untrained_fallback.
     
     Args:
         config: System configuration dictionary.
         project_root: Root directory of the deepfake-detector repository.
         
     Returns:
-        Dict[str, tf.keras.Model]: Mapping of model name to Keras model instance.
+        Dict[str, tf.keras.Model]: Mapping of model name to loaded Keras model instance.
     """
     models: Dict[str, tf.keras.Model] = {}
-    
+
     if project_root is None:
         project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        
+
     inf_cfg = config.get("inference", {})
     models_cfg = inf_cfg.get("models", {})
-    
-    # 1. Resolve MobileNetV2
-    mobilenet_path = models_cfg.get("mobilenetv2_path", "outputs/models/best_model.keras")
-    if mobilenet_path:
-        full_mobilenet_path = (
-            mobilenet_path if os.path.isabs(mobilenet_path)
-            else os.path.normpath(os.path.join(project_root, mobilenet_path))
-        )
-        if os.path.exists(full_mobilenet_path):
-            try:
-                models["mobilenetv2"] = load_prediction_model(full_mobilenet_path)
-            except Exception as e:
-                logger.warning(f"Could not load saved MobileNetV2 from {full_mobilenet_path}: {e}")
-                
-    if "mobilenetv2" not in models:
-        try:
-            logger.info("Initializing MobileNetV2 architecture with pretrained ImageNet weights...")
-            from training.models.mobilenet import MobileNetV2Builder
-            models["mobilenetv2"] = MobileNetV2Builder(config).build()
-        except Exception as e:
-            logger.warning(f"Could not build MobileNetV2: {e}")
+    allow_untrained = bool(models_cfg.get("allow_untrained_fallback", False))
 
-    # 2. Resolve EfficientNetB0
-    effnet_path = models_cfg.get("efficientnetb0_path", None)
-    if effnet_path:
-        full_effnet_path = (
-            effnet_path if os.path.isabs(effnet_path)
-            else os.path.normpath(os.path.join(project_root, effnet_path))
-        )
-        if os.path.exists(full_effnet_path):
-            try:
-                models["efficientnetb0"] = load_prediction_model(full_effnet_path)
-            except Exception as e:
-                logger.warning(f"Could not load saved EfficientNetB0 from {full_effnet_path}: {e}")
+    availability = inspect_configured_models(config, project_root=project_root)
 
-    if "efficientnetb0" not in models:
-        try:
-            logger.info("Initializing EfficientNetB0 architecture with pretrained ImageNet weights...")
-            from training.models.efficientnet import EfficientNetBuilder
-            models["efficientnetb0"] = EfficientNetBuilder(config).build()
-        except Exception as e:
-            logger.warning(f"Could not build EfficientNetB0: {e}")
+    for name in ("mobilenetv2", "efficientnetb0"):
+        info = availability[name]
+        if info["available"] and info["resolved_path"]:
+            try:
+                models[name] = load_prediction_model(info["resolved_path"])
+            except Exception as e:
+                logger.warning(f"Could not load trained {name} checkpoint from {info['resolved_path']}: {e}")
+        else:
+            logger.info(
+                f"Skipping {name}: no trained checkpoint available (status={info['status']})."
+            )
+
+    if not models and allow_untrained:
+        logger.warning("No trained checkpoints found; allow_untrained_fallback=True, building MobileNetV2 fallback.")
+        from training.models.mobilenet import MobileNetV2Builder
+        models["mobilenetv2"] = MobileNetV2Builder(config).build()
 
     if not models:
-        raise RuntimeError("No models could be loaded or initialized for inference.")
-        
-    logger.info(f"Loaded ensemble models: {list(models.keys())}")
+        raise RuntimeError(
+            "No trained model checkpoints are available for inference. "
+            "Ensure at least one valid .keras checkpoint exists in config/inference.yaml."
+        )
+
+    if len(models) == 1:
+        logger.info(f"Running single-model visual inference using: {list(models.keys())[0]}")
+    else:
+        logger.info(f"Loaded ensemble models: {list(models.keys())}")
     return models
 
 
@@ -115,7 +155,7 @@ def fuse_probabilities(
     weights: Optional[Dict[str, float]] = None,
     method: str = "weighted_average"
 ) -> float:
-    """Fuses prediction probabilities from multiple models.
+    """Fuses prediction probabilities from one or more models.
     
     Args:
         model_probs: Mapping of model name to predicted probability (0.0 to 1.0).
@@ -129,14 +169,14 @@ def fuse_probabilities(
         return 0.5
         
     if len(model_probs) == 1:
-        return float(list(model_probs.values())[0])
+        return float(np.clip(list(model_probs.values())[0], 0.0, 1.0))
         
     if method == "max":
-        return float(max(model_probs.values()))
+        return float(np.clip(max(model_probs.values()), 0.0, 1.0))
         
     if method in ("weighted_average", "average"):
         if weights is None or method == "average":
-            return float(np.mean(list(model_probs.values())))
+            return float(np.clip(np.mean(list(model_probs.values())), 0.0, 1.0))
             
         total_weight = 0.0
         weighted_sum = 0.0
@@ -147,10 +187,62 @@ def fuse_probabilities(
             
         if total_weight > 0:
             return float(np.clip(weighted_sum / total_weight, 0.0, 1.0))
-        return float(np.mean(list(model_probs.values())))
+        return float(np.clip(np.mean(list(model_probs.values())), 0.0, 1.0))
         
     # Default fallback
-    return float(np.mean(list(model_probs.values())))
+    return float(np.clip(np.mean(list(model_probs.values())), 0.0, 1.0))
+
+
+def compute_verdict_scores(
+    verdict: str,
+    fused_prob: float,
+    face_count: int,
+) -> Dict[str, Any]:
+    """Computes separate prediction probability, confidence, and ambiguity/uncertainty metrics.
+    
+    Avoids reporting an ambiguous ~0.5 score as high prediction confidence.
+    """
+    prob = float(np.clip(fused_prob, 0.0, 1.0))
+    # Ambiguity peaks at 100% when prob == 0.50 and drops to 0% at prob 0.0 or 1.0
+    ambiguity_score = float(np.clip((1.0 - 2.0 * abs(prob - 0.5)) * 100.0, 0.0, 100.0))
+
+    if face_count == 0:
+        return {
+            "prediction_probability": None,
+            "confidence": 0.0,
+            "ambiguity_score": 100.0,
+            "uncertainty_score": 100.0,
+            "score_label": "No Facial Evidence",
+        }
+
+    if verdict == "REAL":
+        return {
+            "prediction_probability": prob,
+            "confidence": float((1.0 - prob) * 100.0),
+            "ambiguity_score": ambiguity_score,
+            "uncertainty_score": ambiguity_score,
+            "score_label": "Authenticity Confidence",
+        }
+
+    if verdict == "DEEPFAKE":
+        return {
+            "prediction_probability": prob,
+            "confidence": float(prob * 100.0),
+            "ambiguity_score": ambiguity_score,
+            "uncertainty_score": ambiguity_score,
+            "score_label": "Manipulation Confidence",
+        }
+
+    # UNCERTAIN / NEEDS REVIEW: confidence reflects decisiveness away from 0.5 (low for ~0.5),
+    # while ambiguity_score / uncertainty_score reflects how close the score is to the 0.5 boundary.
+    decisiveness = float(np.clip(abs(prob - 0.5) * 200.0, 0.0, 100.0))
+    return {
+        "prediction_probability": prob,
+        "confidence": decisiveness,
+        "ambiguity_score": ambiguity_score,
+        "uncertainty_score": ambiguity_score,
+        "score_label": "Ambiguity / Uncertainty",
+    }
 
 
 def aggregate_frame_predictions(
@@ -217,22 +309,10 @@ def evaluate_forensic_uncertainty(
     face_count: int,
     config: Dict[str, Any]
 ) -> Tuple[str, str, Dict[str, Any]]:
-    """Phase 6: Uncertainty-aware forensic decision layer.
+    """Uncertainty-aware forensic decision layer.
     
-    Evaluates confidence margins, inter-model disagreement, and facial density
-    to return a definitive verdict: 'REAL', 'DEEPFAKE', or 'UNCERTAIN / NEEDS REVIEW'.
-    
-    Args:
-        fused_prob: Fused prediction probability (0.0 to 1.0).
-        model_probs: Per-model prediction probabilities dictionary.
-        face_count: Number of valid analyzed face frames.
-        config: System configuration dictionary.
-        
-    Returns:
-        Tuple[str, str, Dict[str, Any]]:
-            - verdict: 'REAL', 'DEEPFAKE', or 'UNCERTAIN / NEEDS REVIEW'
-            - reason: Human-readable forensic explanation
-            - metrics: Diagnostic metrics (disagreement, thresholds, margins)
+    Evaluates confidence margins, inter-model disagreement (when multiple models are active),
+    and facial density to return: 'REAL', 'DEEPFAKE', or 'UNCERTAIN / NEEDS REVIEW'.
     """
     inf_cfg = config.get("inference", {})
     unc_cfg = inf_cfg.get("uncertainty", {})
@@ -242,22 +322,35 @@ def evaluate_forensic_uncertainty(
     disagreement_threshold = float(unc_cfg.get("disagreement_threshold", 0.30))
     min_faces = int(unc_cfg.get("min_analyzed_faces", 3))
     
-    # Calculate inter-model disagreement
+    # Calculate inter-model disagreement only when 2+ models are active
     disagreement = 0.0
     if len(model_probs) >= 2:
         probs = list(model_probs.values())
-        disagreement = float(abs(probs[0] - probs[1]))
-        
+        disagreement = float(max(probs) - min(probs))
+
+    active_models = list(model_probs.keys())
+    ensemble_mode = len(active_models) >= 2
+    model_mode_note = (
+        f"Active ensemble: {', '.join(active_models)}."
+        if ensemble_mode
+        else (f"Single-model visual mode ({active_models[0]})." if active_models else "No active model predictions.")
+    )
+    ambiguity_score = float(np.clip((1.0 - 2.0 * abs(float(fused_prob) - 0.5)) * 100.0, 0.0, 100.0))
+
     metrics = {
         "fused_probability": float(fused_prob),
         "model_probabilities": model_probs,
+        "active_models": active_models,
+        "ensemble_mode": ensemble_mode,
         "model_disagreement": disagreement,
         "disagreement_threshold": disagreement_threshold,
         "real_threshold": real_threshold,
         "fake_threshold": fake_threshold,
         "face_count": face_count,
         "min_analyzed_faces": min_faces,
-        "disclaimer": HONEST_SCOPE_DISCLAIMER
+        "ambiguity_score": ambiguity_score,
+        "uncertainty_score": ambiguity_score,
+        "disclaimer": HONEST_SCOPE_DISCLAIMER,
     }
     
     # Rule 1: No faces detected
@@ -271,11 +364,11 @@ def evaluate_forensic_uncertainty(
         verdict = "UNCERTAIN / NEEDS REVIEW"
         reason = (
             f"Insufficient facial evidence: only {face_count} face frame(s) detected "
-            f"(minimum required: {min_faces})."
+            f"(minimum required: {min_faces}). {model_mode_note}"
         )
         return verdict, reason, metrics
         
-    # Rule 3: High model disagreement
+    # Rule 3: High model disagreement (multi-model only)
     if len(model_probs) >= 2 and disagreement > disagreement_threshold:
         model_names = list(model_probs.keys())
         verdict = "UNCERTAIN / NEEDS REVIEW"
@@ -292,7 +385,8 @@ def evaluate_forensic_uncertainty(
         confidence = (1.0 - fused_prob) * 100
         reason = (
             f"Low deepfake probability ({fused_prob:.3f} < {real_threshold:.2f}). "
-            f"Facial morphology consistent with authentic media ({confidence:.1f}% confidence)."
+            f"Facial morphology consistent with authentic media ({confidence:.1f}% authenticity confidence). "
+            f"{model_mode_note}"
         )
         return verdict, reason, metrics
         
@@ -302,15 +396,16 @@ def evaluate_forensic_uncertainty(
         confidence = fused_prob * 100
         reason = (
             f"High deepfake probability ({fused_prob:.3f} > {fake_threshold:.2f}). "
-            f"Detected visual anomalies indicative of digital facial manipulation ({confidence:.1f}% confidence)."
+            f"Detected visual anomalies indicative of digital facial manipulation ({confidence:.1f}% manipulation confidence). "
+            f"{model_mode_note}"
         )
         return verdict, reason, metrics
         
     # Rule 6: Marginal uncertainty (ambiguous band)
     verdict = "UNCERTAIN / NEEDS REVIEW"
     reason = (
-        f"Marginal score: Fused probability {fused_prob:.3f} lies in the ambiguous "
-        f"range [{real_threshold:.2f}, {fake_threshold:.2f}]. Manual inspection recommended."
+        f"Marginal score: Visual probability {fused_prob:.3f} lies in the ambiguous "
+        f"range [{real_threshold:.2f}, {fake_threshold:.2f}] (ambiguity {ambiguity_score:.1f}%). "
+        f"Manual inspection recommended. {model_mode_note}"
     )
     return verdict, reason, metrics
-

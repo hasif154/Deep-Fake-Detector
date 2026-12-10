@@ -27,9 +27,15 @@ def print_report(result: Dict[str, Any]) -> None:
     print("=" * 65)
     print(f"Target Input:       {result.get('video_path') or result.get('image_path') or 'Input Media'}")
     print(f"Media Type:         {result.get('input_type', 'unknown').upper()}")
+    print(f"Active Models:      {', '.join(result.get('active_models', list(result.get('model_probabilities', {}).keys()))) or 'None'}")
     print(f"Final Verdict:      [{result.get('verdict')}]")
-    print(f"Confidence:         {result.get('confidence', 0.0):.1f}%")
-    print(f"Fused Probability:  {result.get('fused_probability', 0.0):.4f}")
+    if result.get("verdict") == "UNCERTAIN / NEEDS REVIEW":
+        print(f"Ambiguity Score:    {result.get('ambiguity_score', 100.0):.1f}% (Marginal / Needs Review)")
+    else:
+        print(f"Confidence:         {result.get('confidence', 0.0):.1f}%")
+    pred_prob = result.get("prediction_probability")
+    prob_str = f"{pred_prob:.4f}" if pred_prob is not None else "N/A (no face detected)"
+    print(f"Visual Probability: {prob_str}")
     
     model_probs = result.get("model_probabilities", {})
     if model_probs:

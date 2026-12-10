@@ -24,6 +24,7 @@ class FaceDetector:
         self.use_cv2_fallback = False
         self.face_detection = None
         self.cv2_detector = None
+        self.cv2_alt_detector = None
         
         try:
             mp_face_detection = None
@@ -53,6 +54,10 @@ class FaceDetector:
                 self.cv2_detector = cv2.CascadeClassifier(cascade_path)
                 if self.cv2_detector.empty():
                     raise ValueError(f"Failed to load OpenCV cascade from {cascade_path}")
+                alt_path = cv2.data.haarcascades + 'haarcascade_frontalface_alt2.xml'
+                alt_clf = cv2.CascadeClassifier(alt_path)
+                if not alt_clf.empty():
+                    self.cv2_alt_detector = alt_clf
                 self.use_cv2_fallback = True
                 logger.info("OpenCV Cascade Face Detector initialized successfully.")
             except Exception as cv2_err:
@@ -85,6 +90,20 @@ class FaceDetector:
                     minNeighbors=5,
                     minSize=(min_face_size, min_face_size)
                 )
+                if len(faces) == 0:
+                    faces = self.cv2_detector.detectMultiScale(
+                        gray,
+                        scaleFactor=1.1,
+                        minNeighbors=3,
+                        minSize=(min_face_size, min_face_size)
+                    )
+                if len(faces) == 0 and self.cv2_alt_detector is not None:
+                    faces = self.cv2_alt_detector.detectMultiScale(
+                        gray,
+                        scaleFactor=1.1,
+                        minNeighbors=3,
+                        minSize=(min_face_size, min_face_size)
+                    )
                 if len(faces) == 0:
                     return None
                     

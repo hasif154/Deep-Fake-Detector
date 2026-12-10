@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriFace AI — Hybrid Deepfake Forensic Dashboard</title>
+  <title>VeriFace AI — Visual Deepfake Forensic Prototype</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       </div>
       <div>
         <h1>VeriFace <span class="accent">AI</span></h1>
-        <p class="subtitle">Hybrid Deepfake Detection &bull; Transfer Learning Ensemble</p>
+        <p class="subtitle" id="header-subtitle">Visual Deepfake Forensic Prototype &bull; Checking active models...</p>
       </div>
     </div>
 
@@ -33,7 +33,7 @@
 
     <div class="status-pill" id="server-status">
       <span class="pulse-dot"></span>
-      <span id="status-text">Initializing Engine...</span>
+      <span id="status-text">Checking Engine...</span>
     </div>
   </header>
 
@@ -45,7 +45,7 @@
         <div class="card upload-card">
           <div class="card-header">
             <h2>Media Ingestion</h2>
-            <span class="badge badge-neutral">Image / Video</span>
+            <span class="badge badge-neutral">Visual Frame Analysis</span>
           </div>
 
           <div class="dropzone" id="dropzone">
@@ -102,18 +102,22 @@
                 <path d="M9 12l2 2 4-4"/>
               </svg>
             </div>
-            <h3>Ready for Forensic Inspection</h3>
-            <p>Upload a face image or video, or click a Quick Demo Sample to run the MobileNetV2 + EfficientNetB0 ensemble.</p>
+            <h3>Ready for Visual Forensic Inspection</h3>
+            <p>Upload a face image or video, or click a Quick Demo Sample to run visual facial-frame deepfake analysis.</p>
           </div>
 
           <div class="results-content hidden" id="results-content">
             <div class="verdict-hero" id="verdict-hero">
               <div class="verdict-left">
-                <span class="eyebrow">FINAL FORENSIC VERDICT</span>
-                <div class="verdict-badge" id="verdict-badge">UNCERTAIN</div>
+                <div class="eyebrow-row">
+                  <span class="eyebrow">OVERALL DETECTION STATUS</span>
+                  <span class="badge badge-cyan" id="mode-badge">Visual Mode</span>
+                </div>
+                <div class="verdict-badge" id="verdict-badge">UNCERTAIN / NEEDS REVIEW</div>
                 <div class="verdict-meta mono">
                   <span id="meta-type">IMAGE</span> &bull;
-                  <span id="meta-faces">1 face analyzed</span>
+                  <span id="meta-faces">1 face frame(s)</span> &bull;
+                  <span>Visual Prob: <strong id="hero-prob-val">0.0000</strong></span>
                 </div>
               </div>
 
@@ -123,17 +127,17 @@
                   <circle class="gauge-fill" id="gauge-fill" cx="60" cy="60" r="50" />
                 </svg>
                 <div class="gauge-center">
-                  <span class="gauge-value mono" id="confidence-val">0.0%</span>
-                  <span class="gauge-label">CONFIDENCE</span>
+                  <span class="gauge-value mono" id="gauge-value">0.0%</span>
+                  <span class="gauge-label" id="gauge-label">AMBIGUITY</span>
                 </div>
               </div>
             </div>
 
-            <!-- Ensemble Probabilities -->
+            <!-- Visual Model Telemetry -->
             <div class="subpanel">
               <div class="subpanel-header">
-                <h3>Ensemble Model Telemetry</h3>
-                <span class="mono fused-pill">Fused Score: <strong id="fused-prob-val">0.0000</strong></span>
+                <h3 id="telemetry-title">Visual Model Telemetry</h3>
+                <span class="mono fused-pill">Visual Prob: <strong id="fused-prob-val">N/A</strong></span>
               </div>
 
               <div class="model-bars" id="model-bars"></div>
@@ -148,25 +152,44 @@
             <!-- Video Dynamics & Timeline (only for videos) -->
             <div class="subpanel hidden" id="video-panel">
               <div class="subpanel-header">
-                <h3>Video Frame Dynamics</h3>
+                <h3>Video Frame Forensic Analysis</h3>
                 <span class="mono" id="video-agg-badge">top_k_suspicious</span>
               </div>
 
               <div class="kpi-strip" id="video-kpis"></div>
 
               <div class="timeline-box">
-                <div class="timeline-title">Frame-by-Frame Suspicion Timeline</div>
+                <div class="timeline-title">Frame-by-Frame Visual Score Timeline (Anomaly Score, Not Confirmed Manipulation Location)</div>
                 <div id="timeline-chart" class="timeline-chart"></div>
+              </div>
+
+              <div class="frame-table-wrap">
+                <div class="timeline-title" style="margin-top: 12px;">Timestamped Frame Predictions</div>
+                <div class="frame-table-scroll">
+                  <table class="frame-table">
+                    <thead>
+                      <tr>
+                        <th>Frame</th>
+                        <th>Timestamp</th>
+                        <th>Face</th>
+                        <th>Visual Prob</th>
+                        <th>Frame Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="frame-predictions-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <!-- Rationale & Export -->
+            <!-- Rationale, Limitations & Export -->
             <div class="subpanel rationale-panel">
               <div class="subpanel-header">
-                <h3>Forensic Rationale</h3>
-                <button type="button" class="btn btn-ghost btn-sm" id="download-json-btn">Export JSON</button>
+                <h3>Forensic Explanation &amp; Scope</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="download-json-btn">Export JSON Report</button>
               </div>
               <p id="forensic-reason" class="reason-text"></p>
+              <ul id="forensic-limitations" class="limitations-list"></ul>
               <p id="forensic-disclaimer" class="disclaimer-text"></p>
             </div>
           </div>
@@ -179,32 +202,32 @@
       <div class="metrics-grid">
         <div class="card">
           <div class="card-header">
-            <h2>Ensemble Architecture</h2>
-            <span class="badge badge-cyan">Dual-Backbone</span>
+            <h2>Active Pipeline Architecture</h2>
+            <span class="badge badge-cyan" id="arch-mode-badge">Visual Prototype</span>
           </div>
-          <div class="arch-flow">
+          <div class="arch-flow" id="arch-flow">
             <div class="arch-node">
               <strong>1. Face Extraction</strong>
-              <span>MediaPipe BlazeFace + OpenCV fallback &rarr; 224&times;224 RGB crop</span>
+              <span>Face detection (MediaPipe / OpenCV fallback) &rarr; 224&times;224 RGB crop</span>
             </div>
             <div class="arch-node">
-              <strong>2. Transfer Backbones</strong>
-              <span>MobileNetV2 (0.50) + EfficientNetB0 (0.50)</span>
+              <strong>2. Visual Classifier</strong>
+              <span id="arch-models-text">Checking model checkpoint availability...</span>
             </div>
             <div class="arch-node">
-              <strong>3. Probability Fusion</strong>
-              <span>Weighted average + Top-K suspicious video aggregation</span>
+              <strong>3. Video Aggregation</strong>
+              <span>Frame sampling + Top-K suspicious score aggregation</span>
             </div>
             <div class="arch-node">
-              <strong>4. Forensic Layer</strong>
-              <span>Disagreement check (&Delta; &gt; 0.30) &amp; dual-threshold verdict</span>
+              <strong>4. Uncertainty Forensic Layer</strong>
+              <span>Face density check &amp; dual-threshold verdict (REAL / DEEPFAKE / UNCERTAIN)</span>
             </div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h2>Training &amp; Evaluation Status</h2>
+            <h2>Training &amp; Checkpoint Status</h2>
             <span class="badge badge-neutral" id="metrics-status-badge">Checking...</span>
           </div>
           <div id="training-summary" class="training-summary"></div>
@@ -234,8 +257,8 @@
                 <th>Media</th>
                 <th>Type</th>
                 <th>Verdict</th>
-                <th>Fused Prob</th>
-                <th>Confidence</th>
+                <th>Visual Prob</th>
+                <th>Confidence / Ambiguity</th>
               </tr>
             </thead>
             <tbody id="history-tbody">

@@ -12,12 +12,16 @@ from preprocessing.face_detector import FaceDetector
 from preprocessing.face_cropper import crop_face
 from preprocessing.image_resizer import resize_image
 from inference.predict_image import InferenceResult
+from datetime import datetime, timezone
 from inference.utils import (
     load_ensemble_models,
+    inspect_configured_models,
+    compute_verdict_scores,
     fuse_probabilities,
     aggregate_frame_predictions,
     evaluate_forensic_uncertainty,
     HONEST_SCOPE_DISCLAIMER,
+    PROTOTYPE_LIMITATIONS,
 )
 
 logger = logging.getLogger(__name__)
@@ -232,6 +236,9 @@ def predict_video_deepfake(
         mean_model_probs[name] = float(np.mean(scores)) if scores else 0.0
 
     # 6. Uncertainty-Aware Forensic Decision Layer
+    availability = inspect_configured_models(config)
+    timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
     verdict, reason, metrics = evaluate_forensic_uncertainty(
         fused_prob=fused_video_prob,
         model_probs=mean_model_probs,
@@ -239,17 +246,16 @@ def predict_video_deepfake(
         config=config
     )
 
-    # 7. Confidence Score
-    if verdict == "REAL":
-        confidence = (1.0 - fused_video_prob) * 100.0
-    elif verdict == "DEEPFAKE":
-        confidence = fused_video_prob * 100.0
-    else:
-        confidence = (1.0 - 2.0 * abs(fused_video_prob - 0.5)) * 100.0
+    # 7. Honest Probability, Confidence & Ambiguity Scores
+    scores = compute_verdict_scores(verdict, fused_video_prob, face_count=analyzed_faces_count)
 
     result = InferenceResult({
         "input_type": "video",
+        "analysis_timestamp": timestamp_utc,
         "video_path": video_path,
+        "model_availability": availability,
+        "active_models": list(models.keys()),
+        "ensemble_mode": len(models) >= 2,
         "video_metadata": {
             "fps": fps,
             "total_frames": total_frames,
@@ -262,16 +268,25 @@ def predict_video_deepfake(
         "aggregation": agg_summary,
         "model_probabilities": mean_model_probs,
         "fused_probability": fused_video_prob,
+        "aggregated_visual_score": fused_video_prob if analyzed_faces_count > 0 else None,
+        "prediction_probability": scores["prediction_probability"],
         "verdict": verdict,
-        "confidence": float(confidence),
+        "confidence": float(scores["confidence"]),
+        "ambiguity_score": float(scores["ambiguity_score"]),
+        "uncertainty_score": float(scores["uncertainty_score"]),
+        "score_label": scores["score_label"],
+        "sampled_frames": sampled_count,
+        "detected_faces": analyzed_faces_count,
         "reason": reason,
         "forensic_metrics": metrics,
+        "limitations": PROTOTYPE_LIMITATIONS,
         "disclaimer": HONEST_SCOPE_DISCLAIMER
     })
     
     logger.info(
-        f"Video Inference Complete for {video_path}: Verdict={verdict} ({confidence:.1f}%), "
-        f"Fused Prob={fused_video_prob:.3f}, Analyzed Faces={analyzed_faces_count}"
+        f"Video Inference Complete for {video_path}: Verdict={verdict}, "
+        f"VisualProb={fused_video_prob:.3f}, Ambiguity={scores['ambiguity_score']:.1f}%, "
+        f"Analyzed Faces={analyzed_faces_count}"
     )
     return result
 

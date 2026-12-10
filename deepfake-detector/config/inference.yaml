@@ -2,9 +2,11 @@
 # Configuration for predicting deepfake status on image/video
 inference:
   # Models configuration
+  # Only models with a valid trained checkpoint on disk are loaded for inference.
   models:
     mobilenetv2_path: "outputs/models/best_model.keras"
-    efficientnetb0_path: null  # If null, automatically builds/resolves EfficientNetB0 transfer model
+    efficientnetb0_path: null  # Disabled until a trained EfficientNetB0 checkpoint path is provided
+    allow_untrained_fallback: false
     weights: "imagenet"
 
   # Probability fusion settings between models

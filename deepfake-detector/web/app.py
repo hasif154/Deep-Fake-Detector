@@ -21,7 +21,12 @@ if PROJECT_ROOT not in sys.path:
 from common import load_config, setup_logging
 from inference.predict_image import predict_single_image
 from inference.predict_video import predict_video_deepfake
-from inference.utils import load_ensemble_models
+from inference.utils import (
+    HONEST_SCOPE_DISCLAIMER,
+    PROTOTYPE_LIMITATIONS,
+    inspect_configured_models,
+    load_ensemble_models,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +79,65 @@ def _encode_annotated_image(image_path: str, bbox: Optional[List[int]], verdict:
         return None
 
 
+def _build_export_report(clean_result: Dict[str, Any], display_name: str) -> Dict[str, Any]:
+    """Builds a structured, honest forensic JSON report matching required evidence fields."""
+    input_type = clean_result.get("input_type", "unknown")
+    if input_type == "video":
+        meta = clean_result.get("video_metadata", {})
+        sampled_frames = meta.get("sampled_frames", 0)
+        detected_faces = meta.get("analyzed_faces", 0)
+        raw_frames = clean_result.get("frame_predictions", [])
+        per_frame = [
+            {
+                "frame_number": rec.get("frame_number"),
+                "timestamp_seconds": rec.get("timestamp_seconds"),
+                "timestamp_str": rec.get("timestamp_str"),
+                "face_detected": rec.get("face_detected"),
+                "visual_probability": rec.get("fused_probability"),
+                "model_probabilities": rec.get("model_probabilities", {}),
+                "frame_classification": rec.get("frame_classification"),
+            }
+            for rec in raw_frames
+        ]
+    else:
+        sampled_frames = 1
+        detected_faces = 1 if clean_result.get("face_detected") else 0
+        per_frame = [
+            {
+                "frame_number": 0,
+                "timestamp_seconds": 0.0,
+                "timestamp_str": "00:00.00",
+                "face_detected": bool(clean_result.get("face_detected")),
+                "visual_probability": clean_result.get("prediction_probability"),
+                "model_probabilities": clean_result.get("model_probabilities", {}),
+                "frame_classification": clean_result.get("verdict") if clean_result.get("face_detected") else "NO_FACE",
+            }
+        ]
+
+    return {
+        "report_id": clean_result.get("id"),
+        "input_filename": display_name,
+        "input_type": input_type,
+        "analysis_timestamp": clean_result.get("analyzed_at"),
+        "active_models": clean_result.get("active_models", []),
+        "ensemble_mode": bool(clean_result.get("ensemble_mode", False)),
+        "model_availability": clean_result.get("model_availability", {}),
+        "sampled_frames": sampled_frames,
+        "detected_faces": detected_faces,
+        "aggregated_visual_score": clean_result.get("aggregated_visual_score"),
+        "prediction_probability": clean_result.get("prediction_probability"),
+        "final_verdict": clean_result.get("verdict"),
+        "confidence": clean_result.get("confidence"),
+        "ambiguity_score": clean_result.get("ambiguity_score"),
+        "score_label": clean_result.get("score_label"),
+        "per_frame_predictions": per_frame,
+        "aggregation_summary": clean_result.get("aggregation"),
+        "explanation": clean_result.get("reason"),
+        "limitations": clean_result.get("limitations", PROTOTYPE_LIMITATIONS),
+        "disclaimer": clean_result.get("disclaimer", HONEST_SCOPE_DISCLAIMER),
+    }
+
+
 def create_app(config_dir: str = "config") -> Flask:
     """Creates and configures the Flask application."""
     abs_config_dir = config_dir if os.path.isabs(config_dir) else os.path.join(PROJECT_ROOT, config_dir)
@@ -109,7 +173,7 @@ def create_app(config_dir: str = "config") -> Flask:
 
     def get_models():
         if state["models"] is None:
-            logger.info("Loading ensemble models for web dashboard...")
+            logger.info("Loading trained model checkpoint(s) for web dashboard...")
             state["models"] = load_ensemble_models(state["config"], project_root=PROJECT_ROOT)
         return state["models"]
 
@@ -142,18 +206,27 @@ def create_app(config_dir: str = "config") -> Flask:
         clean_result = _json_safe(dict(raw_result))
         clean_result["id"] = str(uuid.uuid4())[:8]
         clean_result["filename"] = display_name
-        clean_result["analyzed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        clean_result["analyzed_at"] = clean_result.get("analysis_timestamp") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        clean_result["model_availability"] = _json_safe(
+            inspect_configured_models(cfg, project_root=PROJECT_ROOT)
+        )
+        clean_result["forensic_report"] = _build_export_report(clean_result, display_name)
         if preview_data_uri:
             clean_result["annotated_preview"] = preview_data_uri
 
         # Store compact summary in history (omit heavy frame list & base64 preview)
+        pred_prob = clean_result.get("prediction_probability")
         history_entry = {
             "id": clean_result["id"],
             "filename": display_name,
             "input_type": clean_result.get("input_type"),
             "verdict": clean_result.get("verdict"),
             "confidence": round(float(clean_result.get("confidence", 0.0)), 2),
+            "ambiguity_score": round(float(clean_result.get("ambiguity_score", 0.0)), 2),
+            "score_label": clean_result.get("score_label", "Confidence"),
+            "prediction_probability": round(float(pred_prob), 4) if pred_prob is not None else None,
             "fused_probability": round(float(clean_result.get("fused_probability", 0.0)), 4),
+            "active_models": clean_result.get("active_models", []),
             "model_probabilities": clean_result.get("model_probabilities", {}),
             "analyzed_at": clean_result["analyzed_at"],
         }
@@ -166,13 +239,40 @@ def create_app(config_dir: str = "config") -> Flask:
 
     @app.route("/api/health", methods=["GET"])
     def health():
-        models_loaded = list(state["models"].keys()) if state["models"] else []
+        availability = inspect_configured_models(state["config"], project_root=PROJECT_ROOT)
+        available_trained = [name for name, info in availability.items() if info["available"]]
+        loaded_models = list(state["models"].keys()) if state["models"] else []
         inf_cfg = state["config"].get("inference", {})
+
+        if len(available_trained) >= 2:
+            active_mode = "ensemble"
+        elif len(available_trained) == 1:
+            active_mode = "single_model_visual"
+        else:
+            active_mode = "unavailable"
+
         return jsonify({
-            "status": "ok",
+            "status": "ok" if available_trained else "degraded",
+            "active_mode": active_mode,
             "models_initialized": state["models"] is not None,
-            "loaded_models": models_loaded,
-            "configured_models": ["mobilenetv2", "efficientnetb0"],
+            "loaded_models": loaded_models,
+            "available_trained_models": available_trained,
+            "model_availability": {
+                name: {
+                    "available": info["available"],
+                    "trained": info["trained"],
+                    "enabled": info["enabled"],
+                    "status": info["status"],
+                    "configured_path": info["configured_path"],
+                }
+                for name, info in availability.items()
+            },
+            "capabilities": {
+                "visual_face_analysis": True,
+                "audio_analysis": False,
+                "cross_modal_attention": False,
+                "grad_cam": False,
+            },
             "fusion": inf_cfg.get("fusion", {}),
             "uncertainty": inf_cfg.get("uncertainty", {}),
             "video": inf_cfg.get("video", {}),
@@ -246,11 +346,21 @@ def create_app(config_dir: str = "config") -> Flask:
     @app.route("/api/metrics", methods=["GET"])
     def metrics():
         outputs_root = os.path.join(PROJECT_ROOT, "outputs")
+        availability = inspect_configured_models(state["config"], project_root=PROJECT_ROOT)
         data: Dict[str, Any] = {
             "training_history": [],
             "evaluation": None,
             "benchmark": None,
             "plots": [],
+            "model_availability": {
+                name: {
+                    "available": info["available"],
+                    "trained": info["trained"],
+                    "status": info["status"],
+                    "configured_path": info["configured_path"],
+                }
+                for name, info in availability.items()
+            },
         }
 
         # Training history CSV

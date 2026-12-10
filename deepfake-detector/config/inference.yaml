@@ -37,3 +37,10 @@ inference:
     disagreement_threshold: 0.30 # Maximum allowed divergence between models before flagging UNCERTAIN
     min_analyzed_faces: 3       # Minimum required face frames for high-confidence verdict
 
+  # Milestone 3 placeholder: Cross-modal attention and multimodal fusion
+  multimodal:
+    enabled: false
+    scheduled_milestone: "Milestone 3"
+    message: "Cross-modal attention and multimodal fusion are scheduled for Milestone 3."
+
+
